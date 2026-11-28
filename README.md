@@ -151,7 +151,7 @@ hue rooms                    # rooms and zones
 hue scenes                   # scenes
 hue status                   # each room/zone: brightness or off
 hue status "Living room"     # one room, zone or lamp
-hue on "Living room"         # turn a room/zone on
+hue on "Living room"         # turn a room/zone on ("all" = every light)
 hue toggle "Left lamp"       # toggle a lamp
 hue bri "Living room" 60     # brightness 0-100
 hue bri "Living room" +10    # relative
@@ -205,6 +205,32 @@ Waybar (`~/.config/waybar/config.jsonc`, then add `"custom/hue"` to a modules li
 The `pkill -RTMIN+8` refreshes the module right after a click instead of at the
 next 5 s tick (it matches `"signal": 8`). Dim the module when the lights are
 off with `#custom-hue.off { opacity: 0.5; }` in `style.css`.
+
+**Noctalia** (v5): Lumen ships a bar widget plugin in `packaging/noctalia/lumen/`:
+a bulb with the brightness, click to toggle, scroll for brightness, the rooms
+in the tooltip. `./install.sh` offers to install and enable it; by hand:
+
+```bash
+cp -r packaging/noctalia/lumen ~/.local/share/noctalia/plugins/
+noctalia msg plugins enable local/lumen
+```
+
+Then put it in a bar. Add the widget with Noctalia's bar settings, or in TOML:
+
+```toml
+[widget.hue]
+type = "local/lumen:hue"
+target = "Living room"   # room, zone or lamp; leave out for every light
+
+[bar.default]
+end = [ "tray", "hue", "volume" ]   # wherever it should sit
+```
+
+Mind which file holds your bar layout: once a bar was edited from Noctalia's
+settings window, its lanes live in `~/.local/state/noctalia/settings.toml`
+and override `config.toml` - add `"hue"` there, then `noctalia msg config-reload`.
+`noctalia msg plugin local/lumen:hue all refresh` forces an update, e.g. from a
+keybind that just ran `hue`.
 
 ## Project layout
 

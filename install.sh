@@ -134,5 +134,19 @@ if confirm "Install the application-menu launcher?"; then
     echo "Installed: $HOME/.local/share/applications/lumen.desktop"
 fi
 
+# -- 6. Noctalia bar widget (optional, only where Noctalia is installed) ------
+
+if command -v noctalia >/dev/null 2>&1; then
+    echo
+    if confirm "Install the Lumen widget for the Noctalia bar?"; then
+        dest="$HOME/.local/share/noctalia/plugins/lumen"
+        rm -rf "$dest" && mkdir -p "$(dirname "$dest")"
+        cp -r packaging/noctalia/lumen "$dest"
+        noctalia msg plugins enable local/lumen >/dev/null 2>&1 \
+            || echo "Noctalia isn't running: enable it later with  noctalia msg plugins enable local/lumen"
+        echo "Installed: $dest - now add the 'local/lumen:hue' widget to a bar (see README.md)."
+    fi
+fi
+
 echo
 echo "Done. Run 'hue-webui' to start - first run walks through bridge pairing."

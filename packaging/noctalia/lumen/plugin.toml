@@ -1,0 +1,15 @@
+id         = "local/lumen"
+name       = "Lumen"
+version    = "1.0.0"
+plugin_api = 24 # runAsync with an argument array (no shell quoting of room names)
+author     = "local"
+
+[[widget]]
+id    = "hue"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key       = "target"
+  type      = "string"
+  label_key = "settings.target.label"
+  default   = ""

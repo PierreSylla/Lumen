@@ -48,6 +48,8 @@ def _grouped_light(res):
 
 
 def resolve_target(bridge, query):
+    if query.lower() == "all":  # every light the bridge has
+        return "grouped_light", _grouped_light(bridge.get("bridge_home")[0]), "all"
     for rtype in ("room", "zone"):
         for res in bridge.get(rtype):
             if _name(res).lower() == query.lower():
@@ -180,7 +182,7 @@ def cmd_status(a):
               for rtype in ("room", "zone") for g in sorted(b.get(rtype), key=_name)]
     groups = [(n, ids) for n, ids in groups if ids]  # an empty room has nothing to say
 
-    if a.target:
+    if a.target and a.target.lower() != "all":
         name, ids = next(((n, ids) for n, ids in groups if n.lower() == a.target.lower()), (None, None))
         if ids is None:
             light = _match(lights, a.target, "light")
