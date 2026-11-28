@@ -4,7 +4,7 @@ import ToggleSwitch from './base/ToggleSwitch.vue'
 import DragBar from './base/DragBar.vue'
 import LampRow from './LampRow.vue'
 import SceneTile from './SceneTile.vue'
-import { groupTint, groupPercent } from '../lib/colors.js'
+import { groupTint, groupPercent, isLit } from '../lib/colors.js'
 import { useI18n } from '../composables/useI18n.js'
 
 const { t } = useI18n()
@@ -18,13 +18,11 @@ const emit = defineEmits([
   'edit',
   'master-toggle',
   'group-brightness',
-  'change:group-brightness',
   'new-scene',
   'recall-scene',
   'click-lamp',
   'update:lamp-on',
   'update:lamp-bri',
-  'change:lamp-bri',
 ])
 
 const BADGE = {
@@ -34,7 +32,7 @@ const BADGE = {
 }
 
 const badge = computed(() => BADGE[props.group.kind] ?? BADGE.ungrouped)
-const onCount = computed(() => props.group.lamps.filter((l) => l.on).length)
+const onCount = computed(() => props.group.lamps.filter(isLit).length)
 const anyOn = computed(() => onCount.value > 0)
 const pct = computed(() => groupPercent(props.group.lamps))
 const tint = computed(() => groupTint(props.group.lamps, 'var(--pill-line)'))
@@ -69,7 +67,6 @@ function onMasterToggle() {
         height="20px"
         radius="8px"
         @update:model-value="emit('group-brightness', $event)"
-        @change="emit('change:group-brightness', $event)"
       />
     </div>
 
@@ -101,7 +98,6 @@ function onMasterToggle() {
           @click-name="emit('click-lamp', { lamp, group })"
           @update:on="emit('update:lamp-on', { id: lamp.id, on: $event })"
           @update:bri="emit('update:lamp-bri', { id: lamp.id, bri: $event })"
-          @change:bri="emit('change:lamp-bri', { id: lamp.id, bri: $event })"
         />
       </div>
     </div>

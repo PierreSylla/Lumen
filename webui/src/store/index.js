@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { sampleRoomGroups, sampleZoneGroups, sampleSceneSections } from '../data/sample.js'
 import { buildViewModel } from '../lib/snapshot.js'
 import { xyToHex, mirekToHex } from '../lib/huecolor.js'
+import { throttled } from '../lib/throttle.js'
 
 export const store = reactive({
   roomGroups: sampleRoomGroups,
@@ -9,6 +10,7 @@ export const store = reactive({
   sceneSections: sampleSceneSections,
   bridgeOk: true,
   configured: true,
+  toast: null, // last error: raw bridge text or an error code ('unreachable'), auto-cleared
 
   sync: {
     initialized: false,
@@ -24,6 +26,18 @@ export const store = reactive({
 
 function api() {
   return window.pywebview?.api ?? null
+}
+
+let toastTimer = null
+function showError(msg) {
+  store.toast = msg
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (store.toast = null), 5000)
+}
+
+function report(res) {
+  if (res?.error) showError(res.error)
+  return res
 }
 
 export function apiReady() {
@@ -42,9 +56,17 @@ export function apiReady() {
   })
 }
 
+let showingSample = true
+
 export async function loadSnapshot() {
   const a = api()
   if (!a?.get_snapshot) return // dev-in-a-plain-browser: keep sample data
+  if (showingSample) {
+    // Real shell: the sample rooms must never pass for real ones, not even
+    // while a dead bridge is still timing out (up to 10s), nor after.
+    showingSample = false
+    Object.assign(store, { roomGroups: [], zoneGroups: [], sceneSections: [] })
+  }
 
   const result = await a.get_snapshot()
   if (result.error === 'not_configured') {
@@ -54,6 +76,7 @@ export async function loadSnapshot() {
   }
   if (result.error) {
     store.bridgeOk = false
+    showError(result.error)
     return
   }
 
@@ -83,9 +106,20 @@ function scheduleReload() {
   reloadTimer = setTimeout(loadSnapshot, 700)
 }
 
+// The bridge echoes each write back over SSE a moment later; while the user
+// is still dragging, applying those echoes would yank the slider/wheel back
+// to an older value. Lamps written locally ignore SSE for this long.
+const ECHO_MS = 1500
+const heldUntil = new Map() // lamp id -> timestamp
+
+function hold(ids) {
+  const until = Date.now() + ECHO_MS
+  for (const id of ids) heldUntil.set(id, until)
+}
+
 function patchLampFromSSE(fragment) {
   const lamp = findLamp(fragment.id)
-  if (!lamp) return
+  if (!lamp || (heldUntil.get(lamp.id) ?? 0) > Date.now()) return
   if (fragment.on) lamp.on = !!fragment.on.on
   if (fragment.dimming) lamp.bri = Math.round(fragment.dimming.brightness)
   if (fragment.color?.xy) lamp.color = xyToHex(fragment.color.xy.x, fragment.color.xy.y, 100)
@@ -99,28 +133,37 @@ export function initSSE() {
       for (const light of payload.lights) patchLampFromSSE(light)
     } else if (payload.type === 'change') {
       scheduleReload()
+    } else if (payload.type === 'status') {
+      if (!payload.ok) showError('unreachable')
+      else if (!store.bridgeOk) scheduleReload() // back after an outage: catch up
+      store.bridgeOk = payload.ok
     }
   }
 }
 
-export function updateLampBriLocal(id, bri) {
-  const lamp = findLamp(id)
-  if (lamp) {
-    lamp.bri = bri
-    lamp.on = bri > 0
-  }
+// Bridge rate guidance: ~10 commands/s for a light, ~1/s for a group. Past
+// that it answers 429, which would now surface as an error toast mid-drag.
+const LIGHT_MS = 100
+const GROUP_MS = 1000
+
+function putLight(id, payload) {
+  hold([id])
+  throttled(`light:${id}`, LIGHT_MS, (p) => api()?.put_light(id, p)?.then(report), payload)
 }
 
 export function writeLampOn(id, on) {
   const lamp = findLamp(id)
   if (lamp) lamp.on = on
-  api()?.put_light(id, { on: { on } })
+  putLight(id, { on: { on } })
 }
 
 export function writeLampBri(id, bri) {
-  updateLampBriLocal(id, bri)
-  const payload = bri > 0 ? { on: { on: true }, dimming: { brightness: bri } } : { on: { on: false } }
-  api()?.put_light(id, payload)
+  const lamp = findLamp(id)
+  if (lamp) {
+    lamp.bri = bri
+    lamp.on = bri > 0
+  }
+  putLight(id, bri > 0 ? { on: { on: true }, dimming: { brightness: bri } } : { on: { on: false } })
 }
 
 export function writeLampColor(id, hex, xy) {
@@ -129,7 +172,7 @@ export function writeLampColor(id, hex, xy) {
     lamp.color = hex
     lamp.on = true
   }
-  api()?.put_light(id, { on: { on: true }, color: { xy: { x: xy[0], y: xy[1] } } })
+  putLight(id, { on: { on: true }, color: { xy: { x: xy[0], y: xy[1] } } })
 }
 
 export function writeLampMirek(id, mirek) {
@@ -138,14 +181,16 @@ export function writeLampMirek(id, mirek) {
     lamp.color = mirekToHex(mirek, 100)
     lamp.on = true
   }
-  api()?.put_light(id, { on: { on: true }, color_temperature: { mirek } })
+  putLight(id, { on: { on: true }, color_temperature: { mirek } })
 }
 
 function writeToGroupOrLamps(group, payload) {
-  if (group.groupedLightId) {
-    api()?.put_grouped_light(group.groupedLightId, payload)
+  const glId = group.groupedLightId
+  if (glId) {
+    hold(group.lamps.map((l) => l.id))
+    throttled(`group:${glId}`, GROUP_MS, (p) => api()?.put_grouped_light(glId, p)?.then(report), payload)
   } else {
-    for (const l of group.lamps) api()?.put_light(l.id, payload)
+    for (const l of group.lamps) putLight(l.id, payload)
   }
 }
 
@@ -154,20 +199,16 @@ export function writeGroupOn(group, on) {
   writeToGroupOrLamps(group, { on: { on } })
 }
 
-export function updateGroupBriLocal(group, pct) {
+export function writeGroupBri(group, pct) {
   for (const l of group.lamps) {
     l.bri = pct
     l.on = pct > 0
   }
-}
-
-export function writeGroupBri(group, pct) {
-  updateGroupBriLocal(group, pct)
   writeToGroupOrLamps(group, pct > 0 ? { on: { on: true }, dimming: { brightness: pct } } : { on: { on: false } })
 }
 
 export async function recallScene(sceneId) {
-  await api()?.recall_scene(sceneId)
+  report(await api()?.recall_scene(sceneId))
   setTimeout(loadSnapshot, 600)
 }
 
@@ -203,25 +244,25 @@ export async function disconnectBridge() {
 }
 
 export async function saveGroup(kind, groupId, name, lightIds) {
-  const res = (await api()?.save_group(kind, groupId, name, lightIds)) ?? { error: 'no_api' }
+  const res = report((await api()?.save_group(kind, groupId, name, lightIds)) ?? { error: 'no_api' })
   if (!res.error) await loadSnapshot()
   return res
 }
 
 export async function deleteGroup(kind, groupId) {
-  const res = (await api()?.delete_group(kind, groupId)) ?? { error: 'no_api' }
+  const res = report((await api()?.delete_group(kind, groupId)) ?? { error: 'no_api' })
   if (!res.error) await loadSnapshot()
   return res
 }
 
 export async function saveScene(sceneId, name, groupId, groupKind) {
-  const res = (await api()?.save_scene(sceneId, name, groupId, groupKind)) ?? { error: 'no_api' }
+  const res = report((await api()?.save_scene(sceneId, name, groupId, groupKind)) ?? { error: 'no_api' })
   if (!res.error) await loadSnapshot()
   return res
 }
 
 export async function deleteScene(sceneId) {
-  const res = (await api()?.delete_scene(sceneId)) ?? { error: 'no_api' }
+  const res = report((await api()?.delete_scene(sceneId)) ?? { error: 'no_api' })
   if (!res.error) await loadSnapshot()
   return res
 }

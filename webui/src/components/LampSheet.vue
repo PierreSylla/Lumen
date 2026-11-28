@@ -7,7 +7,7 @@ import DragBar from './base/DragBar.vue'
 import { lampKind } from '../lib/lampKind.js'
 import { dimmed, hexToRgb, hsvToRgb, rgbToHueSat, rgbToHex } from '../lib/colors.js'
 import { rgbToXy, mirekToHex } from '../lib/huecolor.js'
-import { writeLampOn, updateLampBriLocal, writeLampBri, writeLampColor, writeLampMirek } from '../store/index.js'
+import { writeLampOn, writeLampBri, writeLampColor, writeLampMirek } from '../store/index.js'
 import { useI18n } from '../composables/useI18n.js'
 
 const { t } = useI18n()
@@ -98,8 +98,7 @@ function onWheelDown(e) {
             :fill="sliderFill"
             height="34px"
             radius="10px"
-            @update:model-value="updateLampBriLocal(lamp.id, $event)"
-            @change="writeLampBri(lamp.id, $event)"
+            @update:model-value="writeLampBri(lamp.id, $event)"
           />
         </div>
 

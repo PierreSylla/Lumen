@@ -12,14 +12,15 @@ function findGroupedLightId(res) {
   return res.services?.find((s) => s.rtype === 'grouped_light')?.rid ?? null
 }
 
-function toLampViewModel(light) {
+function toLampViewModel(light, reachableByDevice) {
   return {
     id: light.id,
     name: nameOf(light),
     archetype: light.metadata?.archetype ?? '',
-    on: !!light.on?.on,
+    on: !!light.on?.on, // the bridge keeps the last known state of an unreachable lamp
     bri: Math.round(light.dimming?.brightness ?? 100),
     color: baseLightColor(light),
+    reachable: reachableByDevice.get(light.owner?.rid) ?? true,
   }
 }
 
@@ -71,13 +72,20 @@ export function buildViewModel(raw) {
     lightsByOwner.get(ownerId).push(l)
   }
 
+  // Zigbee link per device: anything but `connected` (`connectivity_issue`,
+  // `disconnected`, `unidirectional_incoming`) means commands won't land.
+  const reachableByDevice = new Map(
+    (raw.zigbee_connectivity ?? []).map((z) => [z.owner?.rid, z.status === 'connected']),
+  )
+  const toLamp = (l) => toLampViewModel(l, reachableByDevice)
+
   function buildGroup(res, kind) {
     return {
       id: res.id,
       name: nameOf(res),
       kind,
       groupedLightId: findGroupedLightId(res),
-      lamps: lightsOfGroup(res, lightsById, lightsByOwner).map(toLampViewModel).sort(byName),
+      lamps: lightsOfGroup(res, lightsById, lightsByOwner).map(toLamp).sort(byName),
       scenes: scenesFor(res.id, scenes).map(toSceneViewModel).sort(byName),
     }
   }
@@ -90,7 +98,7 @@ export function buildViewModel(raw) {
   for (const g of [...roomGroups, ...zoneGroups]) for (const l of g.lamps) assigned.add(l.id)
   const orphanLamps = lights
     .filter((l) => !assigned.has(l.id))
-    .map(toLampViewModel)
+    .map(toLamp)
     .sort(byName)
   if (orphanLamps.length) {
     roomGroups.push({ id: 'others', name: 'Others', kind: 'ungrouped', groupedLightId: null, lamps: orphanLamps, scenes: [] })

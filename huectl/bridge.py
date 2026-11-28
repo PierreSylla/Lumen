@@ -18,11 +18,16 @@ class Bridge:
     def _req(self, method, path, payload=None):
         r = requests.request(method, self.base + path, headers=self.headers,
                              json=payload, verify=False, timeout=10)
-        r.raise_for_status()
-        data = r.json() if r.text else {}
+        # A 4xx carries the bridge's own explanation in `errors`; read it
+        # before raise_for_status() swaps it for a bare "400 Client Error".
+        try:
+            data = r.json() if r.text else {}
+        except ValueError:
+            data = {}
         errs = data.get("errors") if isinstance(data, dict) else None
         if errs:
             raise RuntimeError("; ".join(e.get("description", "") for e in errs))
+        r.raise_for_status()
         return data
 
     def get(self, rtype):
@@ -38,10 +43,12 @@ class Bridge:
         return self._req("DELETE", f"/clip/v2/resource/{rtype}/{rid}")
 
     def snapshot(self):
-        # devices are needed to edit rooms (a room holds devices, not lights)
+        # devices are needed to edit rooms (a room holds devices, not lights);
+        # zigbee_connectivity (keyed by device) tells which lamps are unreachable
         return {"light": self.get("light"), "room": self.get("room"),
                 "zone": self.get("zone"), "scene": self.get("scene"),
-                "device": self.get("device")}
+                "device": self.get("device"),
+                "zigbee_connectivity": self.get("zigbee_connectivity")}
 
 
 def discover_bridge_ip():

@@ -4,16 +4,16 @@ import Icon from './icons/Icon.vue'
 import ToggleSwitch from './base/ToggleSwitch.vue'
 import DragBar from './base/DragBar.vue'
 import { useTheme } from '../composables/useTheme.js'
-import { dimmed, glyphColor, readoutColor } from '../lib/colors.js'
+import { dimmed, glyphColor, readoutColor, isLit } from '../lib/colors.js'
 import { lampKind } from '../lib/lampKind.js'
 import { useI18n } from '../composables/useI18n.js'
 
 const { t } = useI18n()
 
 const props = defineProps({
-  lamp: { type: Object, required: true }, // { id, name, archetype, on, bri, color }
+  lamp: { type: Object, required: true }, // { id, name, archetype, on, bri, color, reachable }
 })
-const emit = defineEmits(['click-name', 'update:bri', 'change:bri', 'update:on'])
+const emit = defineEmits(['click-name', 'update:bri', 'update:on'])
 
 const { theme } = useTheme()
 
@@ -22,8 +22,15 @@ const ROW_BASE = { dark: '#191c22', light: '#ffffff' }
 const READOUT_HI = '#26282c'
 const READOUT_LO = '#dfe3ea'
 
+const lit = computed(() => isLit(props.lamp))
+const unreachable = computed(() => props.lamp.reachable === false)
+
+function onClickName() {
+  if (!unreachable.value) emit('click-name', props.lamp)
+}
+
 const rowBg = computed(() => {
-  if (!props.lamp.on) return 'var(--row-off)'
+  if (!lit.value) return 'var(--row-off)'
   const alpha = ROW_ALPHA[theme.value]
   const [r, g, b] = hexToRgbNums(props.lamp.color)
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
@@ -35,11 +42,11 @@ function hexToRgbNums(hex) {
 }
 
 const glyphHex = computed(() =>
-  props.lamp.on ? glyphColor(props.lamp.color, props.lamp.bri, theme.value) : 'var(--ink-4)',
+  lit.value ? glyphColor(props.lamp.color, props.lamp.bri, theme.value) : 'var(--ink-4)',
 )
 
 const readoutHex = computed(() => {
-  if (!props.lamp.on) return 'var(--readout-off)'
+  if (!lit.value) return 'var(--readout-off)'
   return readoutColor(props.lamp.color, ROW_ALPHA[theme.value], ROW_BASE[theme.value], READOUT_HI, READOUT_LO)
 })
 
@@ -47,28 +54,32 @@ const sliderFill = computed(() => dimmed(props.lamp.color, props.lamp.bri))
 </script>
 
 <template>
-  <div class="lamp-row" :style="{ background: rowBg }">
-    <div class="name-zone" @click="emit('click-name', lamp)">
+  <div class="lamp-row" :class="{ unreachable }" :style="{ background: rowBg }">
+    <div class="name-zone" @click="onClickName">
       <Icon :name="lampKind(lamp.archetype)" :size="22" :style="{ color: glyphHex }" />
       <span class="name">{{ lamp.name }}</span>
     </div>
-    <DragBar
-      class="slider"
-      :model-value="lamp.bri"
-      :fill="sliderFill"
-      height="18px"
-      radius="9px"
-      @update:model-value="emit('update:bri', $event)"
-      @change="emit('change:bri', $event)"
-    />
-    <span class="readout" :style="{ color: readoutHex }">{{ lamp.on ? `${lamp.bri}%` : t('state_off') }}</span>
-    <ToggleSwitch
-      :model-value="lamp.on"
-      :width="38"
-      :height="21"
-      :knob="15"
-      @update:model-value="emit('update:on', $event)"
-    />
+    <!-- Commands to an unreachable lamp are accepted by the bridge and then
+         lost, so it gets no controls at all rather than ones that lie. -->
+    <span v-if="unreachable" class="unreachable-tag">{{ t('unreachable_label') }}</span>
+    <template v-else>
+      <DragBar
+        class="slider"
+        :model-value="lamp.bri"
+        :fill="sliderFill"
+        height="18px"
+        radius="9px"
+        @update:model-value="emit('update:bri', $event)"
+      />
+      <span class="readout" :style="{ color: readoutHex }">{{ lamp.on ? `${lamp.bri}%` : t('state_off') }}</span>
+      <ToggleSwitch
+        :model-value="lamp.on"
+        :width="38"
+        :height="21"
+        :knob="15"
+        @update:model-value="emit('update:on', $event)"
+      />
+    </template>
   </div>
 </template>
 
@@ -105,5 +116,19 @@ const sliderFill = computed(() => dimmed(props.lamp.color, props.lamp.bri))
   width: 30px;
   text-align: right;
   flex: none;
+}
+.unreachable .name-zone {
+  cursor: default;
+}
+.unreachable .name {
+  color: var(--ink-4);
+}
+.unreachable-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-4);
+  flex: none;
+  padding-right: 4px;
 }
 </style>

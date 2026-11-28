@@ -218,6 +218,10 @@ async function onDeleteScene() {
       :group-name="sheet.groupName"
       @close="closeSheet"
     />
+
+    <div v-if="store.toast" class="toast" role="alert" @click="store.toast = null">
+      {{ store.toast === 'unreachable' ? t('err_unreachable') : store.toast }}
+    </div>
   </div>
 </template>
 
@@ -243,5 +247,21 @@ async function onDeleteScene() {
   min-height: 0;
   overflow: auto;
   padding: 12px 14px 20px;
+}
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 120px));
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  z-index: 100;
 }
 </style>

@@ -116,6 +116,8 @@ STRINGS = {
         "scene_editor_note": "Set your lights first, then the scene remembers this state. "
                              "Re-capture replaces the stored colours.",
         "save_scene_btn": "Save scene",
+        "unreachable_label": "UNREACHABLE",
+        "err_unreachable": "Bridge unreachable - check that it is powered and on your network.",
     },
     "fr": {
         "refresh_tt": "Rafraichir", "settings_tt": "Configuration",
@@ -234,6 +236,8 @@ STRINGS = {
         "scene_editor_note": "Regle d'abord tes lampes, puis la scene memorise cet etat. "
                              "Une nouvelle capture remplace les couleurs enregistrees.",
         "save_scene_btn": "Enregistrer la scene",
+        "unreachable_label": "INJOIGNABLE",
+        "err_unreachable": "Pont injoignable - verifie qu'il est alimente et sur ton reseau.",
     },
 }
 

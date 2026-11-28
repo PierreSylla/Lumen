@@ -1,15 +1,7 @@
 <script setup>
 import { reactive, watch } from 'vue'
 import CardShell from '../components/CardShell.vue'
-import {
-  writeLampOn,
-  updateLampBriLocal,
-  writeLampBri,
-  writeGroupOn,
-  updateGroupBriLocal,
-  writeGroupBri,
-  recallScene,
-} from '../store/index.js'
+import { writeLampOn, writeLampBri, writeGroupOn, writeGroupBri, recallScene } from '../store/index.js'
 
 const props = defineProps({
   groups: { type: Array, required: true },
@@ -46,14 +38,12 @@ function onRecallScene(scene) {
       @update:expanded="toggleExpanded(group.id, $event)"
       @edit="emit('edit-group', group)"
       @master-toggle="writeGroupOn(group, $event)"
-      @group-brightness="updateGroupBriLocal(group, $event)"
-      @change:group-brightness="writeGroupBri(group, $event)"
+      @group-brightness="writeGroupBri(group, $event)"
       @recall-scene="onRecallScene"
       @new-scene="emit('new-scene', group)"
       @click-lamp="emit('click-lamp', $event)"
       @update:lamp-on="writeLampOn($event.id, $event.on)"
-      @update:lamp-bri="updateLampBriLocal($event.id, $event.bri)"
-      @change:lamp-bri="writeLampBri($event.id, $event.bri)"
+      @update:lamp-bri="writeLampBri($event.id, $event.bri)"
     />
   </div>
 </template>

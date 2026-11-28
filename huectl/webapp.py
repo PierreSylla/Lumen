@@ -38,6 +38,14 @@ else:
 DEV_SERVER_URL = os.environ.get("LUMEN_WEBUI_DEV_URL")
 
 
+def _err(e):
+    """Network failures collapse to one code the UI translates; anything else
+    (the bridge's own error description, an HTTP status) is shown as-is."""
+    if isinstance(e, (requests.ConnectionError, requests.Timeout)):
+        return {"error": "unreachable"}
+    return {"error": str(e)}
+
+
 class Api:
     """Methods exposed to the Vue app as window.pywebview.api.*"""
 
@@ -147,7 +155,7 @@ class Api:
         try:
             return {"data": bridge.snapshot()}
         except Exception as e:
-            return {"error": str(e)}
+            return _err(e)
 
     def _write(self, fn):
         bridge = load_bridge()
@@ -157,7 +165,7 @@ class Api:
             fn(bridge)
             return {"ok": True}
         except Exception as e:
-            return {"error": str(e)}
+            return _err(e)
 
     def put_light(self, light_id, payload):
         """payload is a raw CLIP v2 body, e.g. {"on": {"on": true}} or
@@ -199,7 +207,7 @@ class Api:
             result = bridge.post(kind, payload)
             return {"ok": True, "id": result["data"][0]["rid"]}
         except Exception as e:
-            return {"error": str(e)}
+            return _err(e)
 
     def delete_group(self, kind, group_id):
         if kind not in ("room", "zone"):
@@ -220,7 +228,7 @@ class Api:
             result = bridge.post("scene", payload)
             return {"ok": True, "id": result["data"][0]["rid"]}
         except Exception as e:
-            return {"error": str(e)}
+            return _err(e)
 
     def delete_scene(self, scene_id):
         return self._write(lambda b: b.delete("scene", scene_id))
@@ -236,7 +244,7 @@ class Api:
                 for c in configs
             ]}
         except Exception as e:
-            return {"error": str(e)}
+            return _err(e)
 
     def get_channel_names(self, config_id=None):
         bridge = load_bridge()
@@ -269,7 +277,7 @@ class Api:
                 names.append({"channel_id": ch["channel_id"], "name": name})
             return {"data": names}
         except Exception as e:
-            return {"error": str(e)}
+            return _err(e)
 
     def list_outputs(self):
         return {"data": [m["name"] for m in _hyprctl_monitors()]}
@@ -310,6 +318,8 @@ def _process_events(events):
             for res in data:
                 if res.get("type") == "light":
                     light_updates.append(res)
+                elif res.get("type") == "zigbee_connectivity":
+                    structural = True  # a lamp went (un)reachable -> reload
     return light_updates, structural
 
 
@@ -325,12 +335,19 @@ class WebSSE(threading.Thread):
     Setup page's job, this step - without needing to be torn down and
     recreated."""
 
-    def __init__(self, on_update, on_change):
+    def __init__(self, on_update, on_change, on_status):
         super().__init__(daemon=True)
         self.on_update = on_update
         self.on_change = on_change
+        self.on_status = on_status
         self._stop = False
         self._resp = None
+        self._ok = None
+
+    def _status(self, ok):
+        if ok != self._ok:  # only transitions, not every 1.5s retry
+            self._ok = ok
+            self.on_status(ok)
 
     def run(self):
         while not self._stop:
@@ -341,11 +358,18 @@ class WebSSE(threading.Thread):
             url = bridge.base + "/eventstream/clip/v2"
             headers = dict(bridge.headers)
             headers["Accept"] = "text/event-stream"
+            # Only a failed connect means "bridge down": a quiet stream ending
+            # on its read timeout is routine and just reconnects.
             try:
                 self._resp = requests.get(url, headers=headers, stream=True, verify=False, timeout=(5, 90))
-                self._read(self._resp)
             except Exception:
-                pass  # network hiccup / read timeout -> reconnect
+                self._status(False)
+            else:
+                self._status(True)
+                try:
+                    self._read(self._resp)
+                except Exception:
+                    pass  # network hiccup / read timeout -> reconnect
             finally:
                 self._close()
             if not self._stop:
@@ -553,6 +577,7 @@ def _start_sse(window):
     WebSSE(
         on_update=lambda lights: _push(window, {"type": "update", "lights": lights}),
         on_change=lambda: _push(window, {"type": "change"}),
+        on_status=lambda ok: _push(window, {"type": "status", "ok": ok}),
     ).start()
 
 

@@ -75,11 +75,19 @@ export function glyphColor(hex, bri, theme) {
 }
 
 /**
+ * Actually lit: an unreachable lamp keeps its last known `on` on the bridge
+ * (often true - powered off at the wall), but nothing is shining.
+ */
+export function isLit(lamp) {
+  return lamp.on && lamp.reachable !== false
+}
+
+/**
  * Group tint = dimmed(firstLitLamp.color, avgBriOfLitLamps); pillLineHex
  * when nothing is on.
  */
 export function groupTint(lamps, pillLineHex) {
-  const lit = lamps.filter((l) => l.on)
+  const lit = lamps.filter(isLit)
   if (lit.length === 0) return pillLineHex
   const avgBri = Math.round(lit.reduce((sum, l) => sum + l.bri, 0) / lit.length)
   return dimmed(lit[0].color, avgBri)
@@ -87,7 +95,7 @@ export function groupTint(lamps, pillLineHex) {
 
 /** Average brightness of the lit lamps, rounded; null when none are on. */
 export function groupPercent(lamps) {
-  const lit = lamps.filter((l) => l.on)
+  const lit = lamps.filter(isLit)
   if (lit.length === 0) return null
   return Math.round(lit.reduce((sum, l) => sum + l.bri, 0) / lit.length)
 }
