@@ -118,6 +118,7 @@ STRINGS = {
         "save_scene_btn": "Save scene",
         "unreachable_label": "UNREACHABLE",
         "err_unreachable": "Bridge unreachable - check that it is powered and on your network.",
+        "sleep_off_label": "Lights off during suspend", "sleep_off_none": "None",
     },
     "fr": {
         "refresh_tt": "Rafraichir", "settings_tt": "Configuration",
@@ -238,6 +239,7 @@ STRINGS = {
         "save_scene_btn": "Enregistrer la scene",
         "unreachable_label": "INJOIGNABLE",
         "err_unreachable": "Pont injoignable - verifie qu'il est alimente et sur ton reseau.",
+        "sleep_off_label": "Eteindre pendant la veille", "sleep_off_none": "Aucune",
     },
 }
 

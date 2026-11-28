@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Icon from '../components/icons/Icon.vue'
 import FieldInput from '../components/base/FieldInput.vue'
 import AppButton from '../components/base/AppButton.vue'
@@ -13,7 +13,11 @@ const emit = defineEmits(['repair'])
 const { theme } = useTheme()
 const { t, setLang } = useI18n()
 
-const config = ref({ bridge_ip: '', has_client_key: false, columns: 2, language: 'en', start_minimized: false })
+const config = ref({ bridge_ip: '', has_client_key: false, columns: 2, language: 'en', start_minimized: false, sleep_off_group: '' })
+
+// The synthetic "Others" card has no grouped_light to switch off in one go.
+const sleepRooms = computed(() => store.roomGroups.filter((g) => g.groupedLightId))
+const sleepZones = computed(() => store.zoneGroups.filter((g) => g.groupedLightId))
 const changingIp = ref(false)
 const newIp = ref('')
 
@@ -110,6 +114,19 @@ function setStartMinimized(value) {
         <span class="label">{{ t('start_min_label') }}</span>
         <ToggleSwitch :model-value="config.start_minimized" :width="38" :height="21" :knob="15" @update:model-value="setStartMinimized" />
       </div>
+
+      <div class="row">
+        <span class="label">{{ t('sleep_off_label') }}</span>
+        <select v-model="config.sleep_off_group" class="select" @change="saveSettings({ sleep_off_group: config.sleep_off_group })">
+          <option value="">{{ t('sleep_off_none') }}</option>
+          <optgroup v-if="sleepRooms.length" :label="t('nav_rooms')">
+            <option v-for="g in sleepRooms" :key="g.id" :value="g.id">{{ g.name }}</option>
+          </optgroup>
+          <optgroup v-if="sleepZones.length" :label="t('nav_zones')">
+            <option v-for="g in sleepZones" :key="g.id" :value="g.id">{{ g.name }}</option>
+          </optgroup>
+        </select>
+      </div>
     </div>
   </div>
 </template>
@@ -198,5 +215,14 @@ function setStartMinimized(value) {
 .chip.selected {
   background: var(--accent);
   color: var(--on-accent);
+}
+.select {
+  background: var(--inset);
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--ink-2);
 }
 </style>

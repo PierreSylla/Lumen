@@ -1,4 +1,4 @@
-// node --test tests/
+// node --test "tests/*.mjs"   (a bare directory argument finds nothing)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { throttled } from '../webui/src/lib/throttle.js'

@@ -73,10 +73,12 @@ class Api:
             "sync_output": cfg.get("sync_output", ""),
             "sync_saturation": cfg.get("sync_saturation", 1.6),
             "sync_fps": cfg.get("sync_fps", 30),
+            "sleep_off_group": cfg.get("sleep_off_group", ""),
         }
 
     def save_settings(self, patch):
-        allowed = {"columns", "language", "start_minimized", "sync_output", "sync_saturation", "sync_fps"}
+        allowed = {"columns", "language", "start_minimized", "sync_output", "sync_saturation", "sync_fps",
+                   "sleep_off_group"}
         save_config({k: v for k, v in patch.items() if k in allowed})
         return {"ok": True}
 
@@ -320,6 +322,9 @@ def _process_events(events):
                     light_updates.append(res)
                 elif res.get("type") == "zigbee_connectivity":
                     structural = True  # a lamp went (un)reachable -> reload
+                elif res.get("type") in ("room", "zone", "scene") and \
+                        res.keys() & {"metadata", "children", "actions"}:
+                    structural = True  # renamed / re-membered / re-captured
     return light_updates, structural
 
 
@@ -415,22 +420,43 @@ class WebSSE(threading.Thread):
         self._close()
 
 
-def _lights_of_group(bridge, kind, group_id):
-    """Mirrors huectl/window.py's _lights_of_group (room children are
-    devices, resolved via each light's own owner.rid; zone children are
-    lights directly) - duplicated because it takes a Bridge, not the data
-    dict window.py keeps in memory, and because color.py (below) can't be
-    imported without pulling in PySide6."""
-    groups = bridge.get(kind)
-    group = next((g for g in groups if g["id"] == group_id), None)
-    if group is None:
-        return []
-    lights = bridge.get("light")
+def _members(group, kind, lights):
+    """A room's children are devices (matched via each light's owner.rid), a
+    zone's children are lights directly."""
     if kind == "zone":
-        light_ids = {c["rid"] for c in group.get("children", []) if c["rtype"] == "light"}
-        return [light for light in lights if light["id"] in light_ids]
-    device_ids = {c["rid"] for c in group.get("children", []) if c["rtype"] == "device"}
-    return [light for light in lights if light.get("owner", {}).get("rid") in device_ids]
+        ids = {c["rid"] for c in group.get("children", []) if c["rtype"] == "light"}
+        return [light for light in lights if light["id"] in ids]
+    ids = {c["rid"] for c in group.get("children", []) if c["rtype"] == "device"}
+    return [light for light in lights if light.get("owner", {}).get("rid") in ids]
+
+
+def _lights_of_group(bridge, kind, group_id):
+    group = next((g for g in bridge.get(kind) if g["id"] == group_id), None)
+    return _members(group, kind, bridge.get("light")) if group else []
+
+
+def _group_overview(bridge):
+    """Rooms then zones, each with its grouped_light, light ids and scenes:
+    what the tray menu and the suspend hook need, fetched off the GTK loop."""
+    lights, scenes = bridge.get("light"), bridge.get("scene")
+    by_name = lambda r: r.get("metadata", {}).get("name", "?").lower()  # noqa: E731
+    out = []
+    for kind in ("room", "zone"):
+        for g in sorted(bridge.get(kind), key=by_name):
+            out.append({
+                "id": g["id"],
+                "kind": kind,
+                "name": g.get("metadata", {}).get("name", "?"),
+                "grouped_light": next((s["rid"] for s in g.get("services", [])
+                                       if s["rtype"] == "grouped_light"), None),
+                "lights": [light["id"] for light in _members(g, kind, lights)],
+                "scenes": [(s["metadata"]["name"], s["id"]) for s in sorted(scenes, key=by_name)
+                           if s.get("group", {}).get("rid") == g["id"]],
+            })
+    return out
+
+
+_overview = []  # last _group_overview(), shared by the tray and the suspend hook
 
 
 def _light_to_action(light):
@@ -569,15 +595,26 @@ def _push(window, payload):
     _run_js(window, f"window.__lumenSSE && window.__lumenSSE({json.dumps(payload)})")
 
 
-def _start_sse(window):
+def _start_sse(window, refresh_overview):
     """Runs in a background thread once the window is ready (webview.start's
     func/args). One WebSSE for the whole process lifetime: it idles (and
     retries) whenever there's no bridge configured yet, so this starts
-    correctly even before first-run pairing completes."""
+    correctly even before first-run pairing completes. Its first connect is
+    also what first fills the tray menu (and again after any outage)."""
+
+    def on_change():
+        _push(window, {"type": "change"})
+        refresh_overview()
+
+    def on_status(ok):
+        _push(window, {"type": "status", "ok": ok})
+        if ok:
+            refresh_overview()
+
     WebSSE(
         on_update=lambda lights: _push(window, {"type": "update", "lights": lights}),
-        on_change=lambda: _push(window, {"type": "change"}),
-        on_status=lambda ok: _push(window, {"type": "status", "ok": ok}),
+        on_change=on_change,
+        on_status=on_status,
     ).start()
 
 
@@ -634,10 +671,13 @@ def _tray_image():
     return img
 
 
-def _setup_tray(window):
+def _setup_tray(window, api):
     """pystray's AppIndicator backend shares the process's GTK/GLib main loop
     rather than running its own - run_detached() attaches to it instead of
-    blocking, so this must run before webview.start() takes over that loop."""
+    blocking, so this must run before webview.start() takes over that loop.
+
+    Returns refresh(): re-fetches the rooms/zones/scenes the menu lists (and
+    the suspend hook reads). It does network I/O - call it off the GTK loop."""
     import pystray
 
     quitting = threading.Event()
@@ -647,12 +687,74 @@ def _setup_tray(window):
             target=fn, args=(icon, item), daemon=True
         ).start()
 
+    def bridge_action(call):
+        """Menu callback running `call()` off the GTK loop. Api methods return
+        {"error": ...} rather than raise; the window may be hidden, so stderr
+        is the only place left to say so."""
+        def run(icon, item):
+            try:
+                err = (call() or {}).get("error")
+            except Exception as e:
+                err = e
+            if err:
+                print(f"lumen: tray action failed: {err}", file=sys.stderr)
+        return off_main(run)
+
+    def all_off():
+        home = load_bridge().get("bridge_home")[0]  # every light the bridge has
+        gl = next(s["rid"] for s in home["services"] if s["rtype"] == "grouped_light")
+        return api.put_grouped_light(gl, {"on": {"on": False}})
+
+    def group_menu(g):
+        gl = g["grouped_light"]
+        items = []
+        if gl:
+            items += [
+                pystray.MenuItem("On", bridge_action(lambda: api.put_grouped_light(gl, {"on": {"on": True}}))),
+                pystray.MenuItem("Off", bridge_action(lambda: api.put_grouped_light(gl, {"on": {"on": False}}))),
+                pystray.Menu.SEPARATOR,
+            ]
+        items += [pystray.MenuItem(name, bridge_action(lambda sid=sid: api.recall_scene(sid)))
+                  for name, sid in g["scenes"]]
+        return pystray.Menu(*items)
+
+    def menu_items():
+        yield pystray.MenuItem("Open", off_main(on_open), default=True)
+        yield pystray.Menu.SEPARATOR
+        kind = None
+        for g in _overview:
+            if not g["grouped_light"] and not g["scenes"]:
+                continue  # an empty room has nothing to offer
+            if kind and g["kind"] != kind:
+                yield pystray.Menu.SEPARATOR  # rooms | zones
+            kind = g["kind"]
+            yield pystray.MenuItem(g["name"], group_menu(g))
+        if _overview:
+            yield pystray.MenuItem("All off", bridge_action(all_off))
+            yield pystray.Menu.SEPARATOR
+        # pystray drops leading/trailing/doubled separators by itself
+        yield pystray.MenuItem("Refresh", off_main(on_refresh))
+        yield pystray.MenuItem("Settings", off_main(on_settings))
+        yield pystray.MenuItem("Quit", off_main(on_quit))
+
+    def refresh():
+        bridge = load_bridge()
+        if bridge is None:
+            return
+        try:
+            _overview[:] = _group_overview(bridge)
+        except Exception as e:
+            print(f"lumen: tray refresh failed: {e}", file=sys.stderr)
+            return
+        icon.update_menu()  # pystray schedules this on the GTK loop itself
+
     def on_open(icon, item):
         window.show()
         window.restore()
 
     def on_refresh(icon, item):
         _run_js(window, "window.__lumenTrayRefresh && window.__lumenTrayRefresh()")
+        refresh()
 
     def on_settings(icon, item):
         window.show()
@@ -675,15 +777,54 @@ def _setup_tray(window):
 
     window.events.closing += on_closing
 
-    menu = pystray.Menu(
-        pystray.MenuItem("Open", off_main(on_open), default=True),
-        pystray.MenuItem("Refresh", off_main(on_refresh)),
-        pystray.MenuItem("Settings", off_main(on_settings)),
-        pystray.MenuItem("Quit", off_main(on_quit)),
-    )
-    icon = pystray.Icon("lumen", _tray_image(), "Lumen", menu)
+    icon = pystray.Icon("lumen", _tray_image(), "Lumen", pystray.Menu(menu_items))
     icon.run_detached()
-    return icon
+    return refresh
+
+
+def _suspend_hooks():
+    """Setup > "Lights off during suspend" (config `sleep_off_group`, a room
+    or zone id): the lights of that group that were on go off right before
+    the machine sleeps and come back after resume. Lights that were already
+    off stay off."""
+    was_on = []
+
+    def on_sleep():
+        target = load_config().get("sleep_off_group")
+        group = next((g for g in _overview if g["id"] == target), None)
+        bridge = load_bridge()
+        if not group or not group["grouped_light"] or bridge is None:
+            return
+        # Two requests, no more: membership comes from the cached _overview,
+        # because NetworkManager takes the network down on this same signal.
+        on = {light["id"] for light in bridge.get("light") if light.get("on", {}).get("on")}
+        was_on[:] = [lid for lid in group["lights"] if lid in on]
+        if was_on:
+            bridge.put("grouped_light", group["grouped_light"], {"on": {"on": False}})
+
+    def on_resume():
+        pending = list(was_on)
+        was_on.clear()
+        bridge = load_bridge()
+        if not pending or bridge is None:
+            return
+        for _ in range(30):
+            try:
+                while pending:
+                    try:
+                        bridge.put("light", pending[0], {"on": {"on": True}})
+                    except RuntimeError:
+                        # The bridge answered but objected, e.g. "has communication
+                        # issues, command may not have effect" for an unreachable
+                        # lamp: nothing a retry fixes, move on to the next one.
+                        pass
+                    pending.pop(0)
+                return
+            except requests.RequestException:
+                time.sleep(2)  # network not back up yet after resume
+        print("lumen: gave up restoring lights after resume", file=sys.stderr)
+
+    return on_sleep, on_resume
 
 
 def main():
@@ -697,13 +838,19 @@ def main():
         sys.exit("Lumen is already running.")
 
     start_minimized = bool(load_config().get("start_minimized", False))
+    api = Api()
     window = webview.create_window(
-        "Lumen", url, width=560, height=720, js_api=Api(), hidden=start_minimized
+        "Lumen", url, width=560, height=720, js_api=api, hidden=start_minimized
     )
-    _setup_tray(window)
+    refresh_overview = _setup_tray(window, api)
     _install_show_signal(window)
     try:
-        webview.start(_start_sse, (window,))
+        from .suspend import SleepWatch
+        sleep_watch = SleepWatch(*_suspend_hooks())  # noqa: F841 - held for the process lifetime
+    except Exception as e:  # no system bus / no logind: the app works without it
+        print(f"lumen: suspend hook unavailable: {e}", file=sys.stderr)
+    try:
+        webview.start(_start_sse, (window, refresh_overview))
     finally:
         _release_single_instance()
 

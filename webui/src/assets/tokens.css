@@ -2,6 +2,7 @@
 
 :root,
 [data-theme='dark'] {
+  color-scheme: dark;
   --app-bg: #101216;
   --rail-bg: #0b0d10;
   --line: #1c2027;
@@ -41,6 +42,7 @@
 }
 
 [data-theme='light'] {
+  color-scheme: light;
   --app-bg: #f6f4f0;
   --rail-bg: #ece8e1;
   --line: #dcd7cd;
