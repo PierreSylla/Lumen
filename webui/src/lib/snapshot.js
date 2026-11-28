@@ -21,6 +21,8 @@ function toLampViewModel(light, reachableByDevice) {
     bri: Math.round(light.dimming?.brightness ?? 100),
     color: baseLightColor(light),
     reachable: reachableByDevice.get(light.owner?.rid) ?? true,
+    effects: (light.effects?.effect_values ?? []).filter((e) => e !== 'no_effect'),
+    effect: light.effects?.status ?? 'no_effect',
   }
 }
 
@@ -33,6 +35,9 @@ function toSceneViewModel(scene) {
     // resolved to a room/zone card.
     groupId: scene.group?.rid ?? null,
     groupKind: scene.group?.rtype ?? null,
+    // A palette of several colours (gallery scenes) can play dynamically.
+    dynamic: (scene.palette?.color?.length ?? 0) > 1,
+    playing: scene.status?.active === 'dynamic_palette',
     actions: (scene.actions ?? []).map((a) => ({
       on: a.action?.on?.on !== false,
       hex: sceneActionColor(a.action ?? {}),

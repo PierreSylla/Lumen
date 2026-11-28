@@ -177,8 +177,9 @@ class Api:
     def put_grouped_light(self, grouped_light_id, payload):
         return self._write(lambda b: b.put("grouped_light", grouped_light_id, payload))
 
-    def recall_scene(self, scene_id):
-        return self._write(lambda b: b.put("scene", scene_id, {"recall": {"action": "active"}}))
+    def recall_scene(self, scene_id, dynamic=False):
+        action = "dynamic_palette" if dynamic else "active"
+        return self._write(lambda b: b.put("scene", scene_id, {"recall": {"action": action}}))
 
     def save_group(self, kind, group_id, name, light_ids):
         if kind not in ("room", "zone"):
@@ -323,8 +324,8 @@ def _process_events(events):
                 elif res.get("type") == "zigbee_connectivity":
                     structural = True  # a lamp went (un)reachable -> reload
                 elif res.get("type") in ("room", "zone", "scene") and \
-                        res.keys() & {"metadata", "children", "actions"}:
-                    structural = True  # renamed / re-membered / re-captured
+                        res.keys() & {"metadata", "children", "actions", "status"}:
+                    structural = True  # renamed / re-membered / re-captured / (de)activated
     return light_updates, structural
 
 

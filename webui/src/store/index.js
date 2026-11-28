@@ -124,6 +124,7 @@ function patchLampFromSSE(fragment) {
   if (fragment.dimming) lamp.bri = Math.round(fragment.dimming.brightness)
   if (fragment.color?.xy) lamp.color = xyToHex(fragment.color.xy.x, fragment.color.xy.y, 100)
   else if (fragment.color_temperature?.mirek) lamp.color = mirekToHex(fragment.color_temperature.mirek, 100)
+  if (fragment.effects?.status) lamp.effect = fragment.effects.status
 }
 
 /** Call once on app start, alongside initSnapshot(). */
@@ -184,6 +185,15 @@ export function writeLampMirek(id, mirek) {
   putLight(id, { on: { on: true }, color_temperature: { mirek } })
 }
 
+export function writeLampEffect(id, effect) {
+  const lamp = findLamp(id)
+  if (lamp) {
+    lamp.effect = effect
+    if (effect !== 'no_effect') lamp.on = true
+  }
+  putLight(id, effect === 'no_effect' ? { effects: { effect } } : { on: { on: true }, effects: { effect } })
+}
+
 function writeToGroupOrLamps(group, payload) {
   const glId = group.groupedLightId
   if (glId) {
@@ -207,8 +217,8 @@ export function writeGroupBri(group, pct) {
   writeToGroupOrLamps(group, pct > 0 ? { on: { on: true }, dimming: { brightness: pct } } : { on: { on: false } })
 }
 
-export async function recallScene(sceneId) {
-  report(await api()?.recall_scene(sceneId))
+export async function recallScene(sceneId, dynamic = false) {
+  report(await api()?.recall_scene(sceneId, dynamic))
   setTimeout(loadSnapshot, 600)
 }
 

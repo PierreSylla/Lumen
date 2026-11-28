@@ -1,12 +1,14 @@
 <script setup>
 import { computed } from 'vue'
+import Icon from './icons/Icon.vue'
 import { sceneGradient } from '../lib/colors.js'
+import { recallScene } from '../store/index.js'
 import { useI18n } from '../composables/useI18n.js'
 
 const { t } = useI18n()
 
 const props = defineProps({
-  scene: { type: Object, required: true }, // { id, name, actions: [{ color, bri, on }] }
+  scene: { type: Object, required: true }, // { id, name, actions: [{ color, bri, on }], dynamic, playing }
   height: { type: String, default: '54px' },
   showEdit: { type: Boolean, default: false },
 })
@@ -27,7 +29,19 @@ const background = computed(() => sceneGradient(props.scene.actions, PILL_LINE))
     >
       {{ t('edit_btn') }}
     </button>
-    <div class="name-strip">{{ scene.name }}</div>
+    <div class="name-strip">
+      <span class="name">{{ scene.name }}</span>
+      <button
+        v-if="scene.dynamic"
+        type="button"
+        class="play"
+        :class="{ playing: scene.playing }"
+        :title="t('dynamic_tt')"
+        @click.stop="recallScene(scene.id, true)"
+      >
+        <Icon name="play" :size="11" />
+      </button>
+    </div>
   </div>
 </template>
 
@@ -48,9 +62,33 @@ const background = computed(() => sceneGradient(props.scene.actions, PILL_LINE))
   color: #fff;
   font-size: 11px;
   font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.name {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.play {
+  flex: none;
+  display: flex;
+  padding: 2px;
+  margin: -2px -3px -2px 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+.play:hover {
+  color: #fff;
+}
+.play.playing {
+  color: var(--accent);
 }
 .edit-chip {
   position: absolute;

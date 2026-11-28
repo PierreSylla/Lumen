@@ -7,7 +7,7 @@ import DragBar from './base/DragBar.vue'
 import { lampKind } from '../lib/lampKind.js'
 import { dimmed, hexToRgb, hsvToRgb, rgbToHueSat, rgbToHex } from '../lib/colors.js'
 import { rgbToXy, mirekToHex } from '../lib/huecolor.js'
-import { writeLampOn, writeLampBri, writeLampColor, writeLampMirek } from '../store/index.js'
+import { writeLampOn, writeLampBri, writeLampColor, writeLampMirek, writeLampEffect } from '../store/index.js'
 import { useI18n } from '../composables/useI18n.js'
 
 const { t } = useI18n()
@@ -33,6 +33,15 @@ const handlePos = computed(() => {
 })
 
 const sliderFill = computed(() => dimmed(props.lamp.color, props.lamp.bri))
+
+const effects = computed(() => (props.lamp.effects?.length ? ['no_effect', ...props.lamp.effects] : []))
+
+// The bridge may list effects newer than our strings: show its own name then.
+function effectLabel(effect) {
+  const key = effect === 'no_effect' ? 'effect_none' : `effect_${effect}`
+  const label = t(key)
+  return label === key ? effect : label
+}
 
 function onWheelDown(e) {
   const rect = wheelEl.value.getBoundingClientRect()
@@ -120,6 +129,22 @@ function onWheelDown(e) {
           <div class="label-row"><span>{{ t('in_label') }}</span></div>
           <div class="in-value">{{ groupName }}</div>
         </div>
+      </div>
+    </div>
+
+    <div v-if="effects.length" class="effects-block">
+      <div class="label-row"><span>{{ t('effects_label') }}</span></div>
+      <div class="effects-row">
+        <button
+          v-for="e in effects"
+          :key="e"
+          type="button"
+          class="effect-chip"
+          :class="{ selected: lamp.effect === e }"
+          @click="writeLampEffect(lamp.id, e)"
+        >
+          {{ effectLabel(e) }}
+        </button>
       </div>
     </div>
   </Sheet>
@@ -235,5 +260,28 @@ function onWheelDown(e) {
 .in-value {
   font-size: 13px;
   color: var(--ink-2);
+}
+.effects-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.effects-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.effect-chip {
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--inset);
+  color: var(--ink-3);
+  border: none;
+  cursor: pointer;
+}
+.effect-chip.selected {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 </style>

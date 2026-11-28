@@ -16,6 +16,7 @@ const ICONS = {
 
   // Theme switch
   moon: { viewBox: '0 0 24 24', shapes: [{ d: 'M14 3a9 9 0 1 0 7 14 10.5 10.5 0 0 1-7-14z' }] },
+  play: { viewBox: '0 0 24 24', shapes: [{ d: 'M7 4.5v15L19.5 12z' }] },
   sun: {
     viewBox: '0 0 24 24',
     shapes: [

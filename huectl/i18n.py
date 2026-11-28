@@ -119,6 +119,11 @@ STRINGS = {
         "unreachable_label": "UNREACHABLE",
         "err_unreachable": "Bridge unreachable - check that it is powered and on your network.",
         "sleep_off_label": "Lights off during suspend", "sleep_off_none": "None",
+        "effects_label": "Effects", "effect_none": "None", "effect_candle": "Candle",
+        "effect_fire": "Fire", "effect_prism": "Prism", "effect_sparkle": "Sparkle",
+        "effect_opal": "Opal", "effect_glisten": "Glisten", "effect_underwater": "Underwater",
+        "effect_cosmos": "Cosmos", "effect_sunbeam": "Sunbeam", "effect_enchant": "Enchant",
+        "dynamic_tt": "Play dynamic (colours drift through the scene's palette)",
     },
     "fr": {
         "refresh_tt": "Rafraichir", "settings_tt": "Configuration",
@@ -240,6 +245,11 @@ STRINGS = {
         "unreachable_label": "INJOIGNABLE",
         "err_unreachable": "Pont injoignable - verifie qu'il est alimente et sur ton reseau.",
         "sleep_off_label": "Eteindre pendant la veille", "sleep_off_none": "Aucune",
+        "effects_label": "Effets", "effect_none": "Aucun", "effect_candle": "Bougie",
+        "effect_fire": "Feu", "effect_prism": "Prisme", "effect_sparkle": "Scintillement",
+        "effect_opal": "Opale", "effect_glisten": "Miroitement", "effect_underwater": "Sous l'eau",
+        "effect_cosmos": "Cosmos", "effect_sunbeam": "Rayon de soleil", "effect_enchant": "Enchantement",
+        "dynamic_tt": "Lecture dynamique (les couleurs parcourent la palette de la scene)",
     },
 }
 
