@@ -84,6 +84,7 @@ const candidates = computed(() => {
           id: l.id,
           name: l.name,
           archetype: l.archetype,
+          device: l.device,
           currentRoomName: g.kind === 'room' ? g.name : null,
         })
       }

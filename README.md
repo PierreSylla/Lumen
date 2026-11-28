@@ -5,6 +5,8 @@ but the UI runs anywhere `pywebview`'s GTK/WebKit backend does). Everything
 goes through the bridge's local API (CLIP v2): no cloud, and no
 dependency on the mobile app once paired.
 
+![Lumen's Rooms page: room cards with scenes and per-lamp brightness](docs/screenshots/rooms.png)
+
 Three commands sharing the same configuration:
 
 - **`hue-webui`** - the desktop app: a Vue 3 UI in a native `pywebview`
@@ -14,25 +16,42 @@ Three commands sharing the same configuration:
 
 ## Features
 
-- Bridge pairing directly in the app (auto-detection + button), dark/light
-  theme, English/French UI.
-- Rooms and zones as cards: group control (on/off + brightness), a colour
-  wheel and brightness/white-temperature controls per lamp.
-- Scenes grouped by room/zone, with a thumbnail generated from the
-  scene's real colours. Create, edit and delete scenes (captures the
-  current light state of every lamp in the group - the bridge requires the
-  full set, not a partial capture).
+- Bridge pairing directly in the app: the bridge is found on the local
+  network (mDNS), then one press of its button. Dark/light theme,
+  English/French UI.
+- Rooms and zones as cards: group control (on/off + brightness), and per
+  lamp a colour wheel, brightness, white temperature and the effects the
+  lamp supports (candle, fire, prism...). Unplugged lamps show as
+  unreachable instead of pretending to be on.
+- Scenes grouped by room/zone, with a thumbnail generated from the scene's
+  real colours. Gallery scenes with a palette can also play dynamically.
+  Create, edit and delete scenes (captures the current light state of every
+  lamp in the group - the bridge requires the full set, not a partial
+  capture).
 - Create, edit and delete rooms and zones, from one editor. A room holds
   devices and mirrors your physical setup (a lamp lives in exactly one
-  room); a zone holds individual lights and zones may overlap. Every card
-  is badged `ROOM` or `ZONE` so the two never get confused.
-- Screen sync / ambilight - see below, with a dedicated page (channel
-  mapping preview, screen picker, colour boost, frame rate).
+  room); a zone holds individual lights and zones may overlap. "Identify"
+  makes a lamp breathe once to tell which is which.
+- Screen sync / ambilight - see below: live channel preview, screen picker,
+  colour boost, smoothing, frame rate, black-bar detection, and Entertainment
+  areas created and edited in the app.
 - Real-time updates: the UI reflects changes made elsewhere (phone, wall
   switch, another app) live, via the bridge event stream (SSE).
-- System tray: open, refresh, settings, quit; closing the window minimizes
-  to tray instead of exiting, so a running screen sync keeps streaming.
-- Bridge settings: change the IP, re-pair, disconnect.
+- System tray: every room and zone with its scenes, all off, settings;
+  closing the window minimizes to tray, so a running screen sync keeps
+  streaming.
+- Optional: a room or zone switched off while the computer sleeps and back
+  on at wake-up; a status-bar module (Waybar, Noctalia - see the CLI
+  section).
+- The bridge's TLS certificate is pinned at pairing, and Lumen follows the
+  bridge on its own if the router gives it a new IP.
+
+| | |
+|---|---|
+| ![Lamp sheet: colour wheel, brightness, whites and effects](docs/screenshots/lamp.png) | ![Scenes page: scenes grouped by room and zone](docs/screenshots/scenes.png) |
+| ![Screen sync running: live colour of each channel](docs/screenshots/sync.png) | ![Rooms page in the light theme](docs/screenshots/rooms-light.png) |
+
+Screenshots use the app's built-in demo data.
 
 ## Screen sync (ambilight)
 

@@ -6,13 +6,14 @@ import Checkbox from './base/Checkbox.vue'
 import AppButton from './base/AppButton.vue'
 import Icon from './icons/Icon.vue'
 import { lampKind } from '../lib/lampKind.js'
+import { identifyLamp } from '../store/index.js'
 import { useI18n } from '../composables/useI18n.js'
 
 const props = defineProps({
   kind: { type: String, required: true }, // 'room' | 'zone'
   isNew: { type: Boolean, default: false },
   initialName: { type: String, default: '' },
-  // { id, name, archetype, selected, currentRoomName? }
+  // { id, name, archetype, device, selected, currentRoomName? }
   candidates: { type: Array, required: true },
 })
 const emit = defineEmits(['save', 'cancel', 'delete'])
@@ -63,6 +64,9 @@ function save() {
           <Icon :name="lampKind(m.archetype)" :size="18" style="color: var(--ink-3)" />
           <span class="member-name">{{ m.name }}</span>
           <span v-if="kind === 'room' && m.currentRoomName" class="in-room">{{ t('in_room_fmt', { room: m.currentRoomName }) }}</span>
+          <button v-if="m.device" type="button" class="identify" :title="t('identify_tt')" @click.stop="identifyLamp(m.device)">
+            {{ t('identify_btn') }}
+          </button>
         </div>
       </div>
     </div>
@@ -139,6 +143,17 @@ function save() {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.identify {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--inset);
+  color: var(--ink-3);
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
 }
 .in-room {
   font-family: var(--font-ui);

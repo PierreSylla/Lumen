@@ -21,6 +21,7 @@ function toLampViewModel(light, reachableByDevice) {
     bri: Math.round(light.dimming?.brightness ?? 100),
     color: baseLightColor(light),
     reachable: reachableByDevice.get(light.owner?.rid) ?? true,
+    device: light.owner?.rid ?? null, // for the bridge's identify
     effects: (light.effects?.effect_values ?? []).filter((e) => e !== 'no_effect'),
     effect: light.effects?.status ?? 'no_effect',
   }

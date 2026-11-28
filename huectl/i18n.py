@@ -142,7 +142,7 @@ STRINGS = {
                          "the screen, the bottom for one below it",
         "ent_width_tt": "Narrow: a thin slice at its position. Whole width: the whole "
                         "picture, for an ambient lamp",
-        "ent_identify": "Identify", "ent_identify_tt": "Make this lamp breathe once to spot it",
+        "identify_btn": "Identify", "identify_tt": "Make this lamp breathe once to spot it",
     },
     "fr": {
         "refresh_tt": "Rafraichir", "settings_tt": "Configuration",
@@ -287,7 +287,7 @@ STRINGS = {
                          "de l'ecran, le bas pour une lampe en dessous",
         "ent_width_tt": "Etroite : une fine tranche a sa position. Toute la largeur : toute "
                         "l'image, pour une lampe d'ambiance",
-        "ent_identify": "Identifier", "ent_identify_tt": "Faire respirer la lampe une fois pour la reperer",
+        "identify_btn": "Identifier", "identify_tt": "Faire respirer la lampe une fois pour la reperer",
     },
 }
 

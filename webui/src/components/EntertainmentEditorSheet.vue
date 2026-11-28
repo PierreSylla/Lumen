@@ -72,8 +72,8 @@ function save() {
               <DragBar v-model="r.pct" fill="transparent" height="8px" radius="4px" />
               <span class="knob" :style="{ left: r.pct + '%' }" />
             </div>
-            <button type="button" class="chip identify" :title="t('ent_identify_tt')" @click.stop="identifyLamp(r.device)">
-              {{ t('ent_identify') }}
+            <button type="button" class="chip identify" :title="t('identify_tt')" @click.stop="identifyLamp(r.device)">
+              {{ t('identify_btn') }}
             </button>
           </div>
           <div v-if="r.selected" class="line options" @click.stop>
