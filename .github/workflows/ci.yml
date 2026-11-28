@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.x"] # oldest supported (pyproject), newest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: webui/package-lock.json
+
+      - name: Build the UI
+        working-directory: webui
+        run: npm ci && npm run build
+
+      - name: Python syntax
+        run: python -m compileall -q huectl
+
+      # Only what the offline tests import: pywebview/GTK stay out on purpose,
+      # so a test that starts importing the GUI fails here instead of hanging.
+      - name: Test dependencies
+        run: pip install "requests>=2.28"
+
+      # The bridge, tray and window tests need real hardware - run them locally.
+      - name: Offline tests
+        run: |
+          python tests/test_i18n.py
+          python tests/test_color_parity.py
+          python tests/test_config.py
+          python tests/test_sync_signal.py
+          node --test "tests/*.mjs"
