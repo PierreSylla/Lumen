@@ -119,6 +119,28 @@ def region_average(buf, width, bpp, box):
     return (r // n, g // n, b // n)
 
 
+def letterbox(buf, width, height, bpp, previous=(0, 0), threshold=20, max_frac=0.25):
+    """(top, bottom) rows of black bar around a letterboxed film.
+
+    A row is bar when its mean R/G/B byte is under `threshold`. A fully dark
+    frame (fade to black) says nothing about bars, so `previous` is kept.
+    Each bar is capped at max_frac of the height, so a dark scene can't shrink
+    the sampled area to a sliver.
+    """
+    row_bytes = width * bpp
+    floor = threshold * 3 * width
+
+    def lit(y):
+        row = buf[y * row_bytes:(y + 1) * row_bytes]
+        return sum(row[0::bpp]) + sum(row[1::bpp]) + sum(row[2::bpp]) >= floor
+
+    rows = [y for y in range(height) if lit(y)]
+    if not rows:
+        return previous
+    limit = int(height * max_frac)
+    return min(rows[0], limit), min(height - 1 - rows[-1], limit)
+
+
 def punch(rgb, saturation=1.0, gamma=1.0):
     """Push an averaged color towards something a lamp renders well.
 

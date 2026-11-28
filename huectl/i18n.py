@@ -80,6 +80,7 @@ STRINGS = {
         "sync_monitor": "Screen to capture",
         "sync_auto": "Automatic (primary screen)",
         "sync_saturation": "Color boost",
+        "sync_smoothing": "Smoothing",
         "sync_fps_label": "Frames per second",
         "nav_rooms": "Rooms", "nav_zones": "Zones", "nav_scenes": "Scenes",
         "nav_sync": "Sync", "nav_setup": "Setup",
@@ -124,6 +125,12 @@ STRINGS = {
         "effect_opal": "Opal", "effect_glisten": "Glisten", "effect_underwater": "Underwater",
         "effect_cosmos": "Cosmos", "effect_sunbeam": "Sunbeam", "effect_enchant": "Enchant",
         "dynamic_tt": "Play dynamic (colours drift through the scene's palette)",
+        "ent_area_label": "Entertainment area", "ent_none": "None yet",
+        "ent_new_title": "New Entertainment area",
+        "ent_hint": "Lumen spreads the screen left to right over the lamps: slide each one "
+                    "to where it stands around your screen.",
+        "ent_lamps_label": "LAMPS", "ent_left": "LEFT", "ent_right": "RIGHT",
+        "del_ent_msg": "Delete the Entertainment area '{name}'?",
     },
     "fr": {
         "refresh_tt": "Rafraichir", "settings_tt": "Configuration",
@@ -206,6 +213,7 @@ STRINGS = {
         "sync_monitor": "Ecran a capturer",
         "sync_auto": "Automatique (ecran principal)",
         "sync_saturation": "Renfort des couleurs",
+        "sync_smoothing": "Lissage",
         "sync_fps_label": "Images par seconde",
         "nav_rooms": "Pieces", "nav_zones": "Zones", "nav_scenes": "Scenes",
         "nav_sync": "Sync", "nav_setup": "Configuration",
@@ -250,6 +258,12 @@ STRINGS = {
         "effect_opal": "Opale", "effect_glisten": "Miroitement", "effect_underwater": "Sous l'eau",
         "effect_cosmos": "Cosmos", "effect_sunbeam": "Rayon de soleil", "effect_enchant": "Enchantement",
         "dynamic_tt": "Lecture dynamique (les couleurs parcourent la palette de la scene)",
+        "ent_area_label": "Zone Entertainment", "ent_none": "Aucune pour l'instant",
+        "ent_new_title": "Nouvelle zone Entertainment",
+        "ent_hint": "Lumen repartit l'ecran de gauche a droite sur les lampes : place chacune "
+                    "la ou elle se trouve autour de ton ecran.",
+        "ent_lamps_label": "LAMPES", "ent_left": "GAUCHE", "ent_right": "DROITE",
+        "del_ent_msg": "Supprimer la zone Entertainment '{name}' ?",
     },
 }
 

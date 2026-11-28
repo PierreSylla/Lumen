@@ -95,7 +95,7 @@ class ScreenCapture(ColorSource):
     """
 
     def __init__(self, regions=None, backend=None, output=None, fps=30,
-                 saturation=1.6, gamma=1.0,
+                 saturation=1.6, gamma=1.0, smoothing=0.1,
                  width=capture.CAPTURE_W, height=capture.CAPTURE_H):
         self.regions = regions or []
         self.backend = backend
@@ -103,9 +103,13 @@ class ScreenCapture(ColorSource):
         self.fps = fps
         self.saturation = saturation
         self.gamma = gamma
+        self.smoothing = smoothing  # EMA time constant in seconds, 0 = raw
         self.width, self.height = width, height
         self._stream = None
         self._opened_for = None
+        self._bars = (0, 0)
+        self._ema = None
+        self._ema_t = 0.0
 
     def configure(self, config):
         if not self.regions:
@@ -133,13 +137,33 @@ class ScreenCapture(ColorSource):
     def sample(self, n):
         stream = self._open()
         buf = stream.latest()
+        # Letterboxed film: average the picture only, not the black bars,
+        # or every lamp runs a quarter too dark.
+        top, bottom = self._bars = capture.letterbox(
+            buf, self.width, self.height, stream.bpp, self._bars)
         out = [capture.punch(
-                   capture.region_average(buf, self.width, stream.bpp, box),
+                   capture.region_average(buf, self.width, stream.bpp,
+                                          (x0, top, x1, self.height - bottom)),
                    self.saturation, self.gamma)
-               for _cid, box in self.regions[:n]]
+               for _cid, (x0, _y0, x1, _y1) in self.regions[:n]]
+        out = self._smooth(out)
         while len(out) < n:               # more channels than mapped regions
             out.append(out[-1] if out else (0, 0, 0))
         return out
+
+    def _smooth(self, colors):
+        """Exponential moving average over time, so a hard cut fades over
+        ~`smoothing` seconds instead of strobing the room. Time-based rather
+        than per-frame, so it feels the same at any frame rate."""
+        now = time.monotonic()
+        if self.smoothing <= 0 or self._ema is None or len(self._ema) != len(colors):
+            self._ema = [tuple(map(float, c)) for c in colors]
+        else:
+            a = 1.0 - math.exp(-(now - self._ema_t) / self.smoothing)
+            self._ema = [tuple(p + (c - p) * a for p, c in zip(prev, cur))
+                         for prev, cur in zip(self._ema, colors)]
+        self._ema_t = now
+        return [tuple(int(round(v)) for v in c) for c in self._ema]
 
     def close(self):
         if self._stream is not None:
@@ -166,8 +190,8 @@ def run_stream(source, config_id=None, fps=50, should_run=None):
     bridge = Bridge(ip, app_key)
     config = entertainment.pick_config(bridge, config_id)
     if config is None:
-        raise RuntimeError("no entertainment area found - create one in the "
-                           "official Hue app first")
+        raise RuntimeError("no entertainment area found - create one on "
+                           "Lumen's Sync page (or in the Hue app)")
     channels = entertainment.channel_ids(config)
     if not channels:
         raise RuntimeError("the entertainment area has no channels")
@@ -225,6 +249,8 @@ def main():
                    help="color boost, screen averages look washed out (default 1.6)")
     p.add_argument("--gamma", type=float, default=1.0,
                    help="above 1 darkens dim scenes (default 1.0)")
+    p.add_argument("--smoothing", type=float, default=0.1,
+                   help="seconds a colour change takes to settle, 0 = raw (default 0.1)")
     args = p.parse_args()
 
     if args.list:
@@ -238,7 +264,7 @@ def main():
             print("Ambilight from the screen - press Ctrl-C to stop.")
             source = ScreenCapture(backend=args.backend, output=args.output,
                                    fps=args.fps, saturation=args.saturation,
-                                   gamma=args.gamma)
+                                   gamma=args.gamma, smoothing=args.smoothing)
         run_stream(source, config_id=args.config, fps=args.fps)
     except KeyboardInterrupt:
         print("\nstopped.")

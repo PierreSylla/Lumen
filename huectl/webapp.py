@@ -73,12 +73,14 @@ class Api:
             "sync_output": cfg.get("sync_output", ""),
             "sync_saturation": cfg.get("sync_saturation", 1.6),
             "sync_fps": cfg.get("sync_fps", 30),
+            "sync_smoothing": cfg.get("sync_smoothing", 0.1),
+            "sync_config_id": cfg.get("sync_config_id", ""),
             "sleep_off_group": cfg.get("sleep_off_group", ""),
         }
 
     def save_settings(self, patch):
         allowed = {"columns", "language", "start_minimized", "sync_output", "sync_saturation", "sync_fps",
-                   "sleep_off_group"}
+                   "sync_smoothing", "sync_config_id", "sleep_off_group"}
         save_config({k: v for k, v in patch.items() if k in allowed})
         return {"ok": True}
 
@@ -249,6 +251,57 @@ class Api:
         except Exception as e:
             return _err(e)
 
+    def entertainment_layout(self, config_id=None):
+        """Every lamp able to stream (entertainment service with renderer),
+        with its x in that area, or None when it isn't a member."""
+        bridge = load_bridge()
+        if bridge is None:
+            return {"error": "not_configured"}
+        try:
+            names = {light["owner"]["rid"]: light["metadata"]["name"] for light in bridge.get("light")}
+            config = entertainment.pick_config(bridge, config_id) if config_id else None
+            xs = {loc["service"]["rid"]: (loc.get("positions") or [{}])[0].get("x", 0.0)
+                  for loc in (config or {}).get("locations", {}).get("service_locations", [])}
+            lamps = [{"service": e["id"], "name": names.get(e["owner"]["rid"], "?"), "x": xs.get(e["id"])}
+                     for e in bridge.get("entertainment") if e.get("renderer")]
+            return {"data": sorted(lamps, key=lambda lamp: lamp["name"].lower())}
+        except Exception as e:
+            return _err(e)
+
+    def save_entertainment(self, config_id, name, members):
+        """members: [{"service": entertainment service id, "x": -1..1}]. Lumen
+        only reads x (see sync.channel_regions), so y/z of lamps already in the
+        area are kept as the official app left them; new ones get 0."""
+        bridge = load_bridge()
+        if bridge is None:
+            return {"error": "not_configured"}
+        try:
+            old = {}
+            if config_id:
+                config = entertainment.pick_config(bridge, config_id) or {}
+                old = {loc["service"]["rid"]: (loc.get("positions") or [{}])[0]
+                       for loc in config.get("locations", {}).get("service_locations", [])}
+            locations = []
+            for m in members:
+                prev = old.get(m["service"], {})
+                # ponytail: one position per lamp; a gradient strip's segments all share it
+                locations.append({
+                    "service": {"rid": m["service"], "rtype": "entertainment"},
+                    "positions": [{"x": float(m["x"]), "y": prev.get("y", 0.0), "z": prev.get("z", 0.0)}],
+                })
+            payload = {"metadata": {"name": name}, "locations": {"service_locations": locations}}
+            if config_id:
+                bridge.put("entertainment_configuration", config_id, payload)
+                return {"ok": True, "id": config_id}
+            payload["configuration_type"] = "screen"
+            result = bridge.post("entertainment_configuration", payload)
+            return {"ok": True, "id": result["data"][0]["rid"]}
+        except Exception as e:
+            return _err(e)
+
+    def delete_entertainment(self, config_id):
+        return self._write(lambda b: b.delete("entertainment_configuration", config_id))
+
     def get_channel_names(self, config_id=None):
         bridge = load_bridge()
         if bridge is None:
@@ -285,8 +338,8 @@ class Api:
     def list_outputs(self):
         return {"data": [m["name"] for m in _hyprctl_monitors()]}
 
-    def start_sync(self, output, saturation, fps, config_id=None):
-        return web_sync.start(output, saturation, fps, config_id)
+    def start_sync(self, output, saturation, fps, config_id=None, smoothing=0.1):
+        return web_sync.start(output, saturation, fps, config_id, smoothing)
 
     def stop_sync(self):
         return web_sync.stop()
@@ -297,6 +350,10 @@ class Api:
 
     def set_sync_saturation(self, saturation):
         web_sync.set_saturation(saturation)
+        return {"ok": True}
+
+    def set_sync_smoothing(self, smoothing):
+        web_sync.set_smoothing(smoothing)
         return {"ok": True}
 
     def sync_status(self):
@@ -530,7 +587,7 @@ class WebSync:
         self._fps = 30
         self._lock = threading.Lock()
 
-    def start(self, output, saturation, fps, config_id=None):
+    def start(self, output, saturation, fps, config_id=None, smoothing=0.1):
         with self._lock:
             if self._running:
                 return {"error": "already_running"}
@@ -538,7 +595,8 @@ class WebSync:
             self._error = None
             self._fps = fps
             resolved_output = output or _default_output()
-            self._source = _PreviewCapture(output=resolved_output, fps=fps, saturation=saturation)
+            self._source = _PreviewCapture(output=resolved_output, fps=fps, saturation=saturation,
+                                           smoothing=smoothing)
             self._running = True
         threading.Thread(target=self._run, args=(config_id,), daemon=True).start()
         return {"ok": True}
@@ -573,6 +631,11 @@ class WebSync:
         with self._lock:
             if self._source:
                 self._source.saturation = saturation
+
+    def set_smoothing(self, smoothing):
+        with self._lock:
+            if self._source:
+                self._source.smoothing = smoothing
 
     def status(self):
         with self._lock:

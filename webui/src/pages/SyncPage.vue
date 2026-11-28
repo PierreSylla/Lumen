@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import DragBar from '../components/base/DragBar.vue'
+import AppButton from '../components/base/AppButton.vue'
+import EntertainmentEditorSheet from '../components/EntertainmentEditorSheet.vue'
 import { useI18n } from '../composables/useI18n.js'
 import {
   apiReady,
@@ -11,7 +13,12 @@ import {
   stopSync,
   setSyncOutput,
   setSyncSaturation,
+  setSyncSmoothing,
   setSyncFps,
+  selectSyncArea,
+  entertainmentLayout,
+  saveEntertainment,
+  deleteEntertainment,
 } from '../store/index.js'
 
 const { t } = useI18n()
@@ -68,6 +75,25 @@ function commitBoost(pct) {
   setSyncSaturation(Math.round((1 + pct / 50) * 10) / 10)
 }
 
+const editor = ref(null) // null | { isNew, name, lamps }
+const currentArea = computed(() => store.sync.configs.find((c) => c.id === store.sync.configId))
+
+async function openEditor(isNew) {
+  const lamps = await entertainmentLayout(isNew ? null : store.sync.configId)
+  editor.value = { isNew, name: isNew ? '' : currentArea.value?.name ?? '', lamps }
+}
+
+async function onSaveArea({ name, members }) {
+  const res = await saveEntertainment(editor.value.isNew ? null : store.sync.configId, name, members)
+  if (!res.error) editor.value = null
+}
+
+async function onDeleteArea() {
+  if (!window.confirm(t('del_ent_msg', { name: currentArea.value?.name ?? '' }))) return
+  const res = await deleteEntertainment(store.sync.configId)
+  if (!res.error) editor.value = null
+}
+
 async function setFps(n) {
   const wasRunning = store.sync.running
   if (wasRunning) stopPreviewPolling()
@@ -101,6 +127,24 @@ async function setFps(n) {
     </div>
 
     <div class="card options">
+      <!-- The bridge won't reshape an area mid-stream: areas are edited while stopped. -->
+      <div class="row">
+        <span class="label">{{ t('ent_area_label') }}</span>
+        <select
+          v-if="store.sync.configs.length"
+          class="output-select"
+          :value="store.sync.configId"
+          :disabled="store.sync.running"
+          @change="selectSyncArea($event.target.value)"
+        >
+          <option v-for="c in store.sync.configs" :key="c.id" :value="c.id">{{ c.name }}</option>
+        </select>
+        <span v-else class="none">{{ t('ent_none') }}</span>
+        <AppButton v-if="store.sync.configs.length" class="small" variant="pill" :disabled="store.sync.running" @click="openEditor(false)">
+          {{ t('edit_btn') }}
+        </AppButton>
+        <AppButton class="small" variant="pill" :disabled="store.sync.running" @click="openEditor(true)">+ {{ t('new_label') }}</AppButton>
+      </div>
       <div class="row">
         <span class="label">{{ t('sync_monitor') }}</span>
         <select class="output-select" :value="store.sync.output" @change="onOutputChange">
@@ -121,6 +165,18 @@ async function setFps(n) {
           @change="commitBoost"
         />
         <span class="boost-value">{{ store.sync.saturation.toFixed(1) }}</span>
+      </div>
+      <div class="row">
+        <span class="label">{{ t('sync_smoothing') }}</span>
+        <DragBar
+          class="boost-slider"
+          :model-value="store.sync.smoothing * 200"
+          fill="var(--accent)"
+          height="8px"
+          radius="4px"
+          @update:model-value="setSyncSmoothing($event / 200)"
+        />
+        <span class="boost-value">{{ Math.round(store.sync.smoothing * 1000) }} ms</span>
       </div>
 
       <div class="row">
@@ -146,6 +202,16 @@ async function setFps(n) {
 
     <div v-if="errorMsg" class="error">{{ errorMsg }}</div>
     <div class="note">{{ store.sync.running ? t('sync_note_running_fmt', { fps: store.sync.fps }) : t('sync_note_idle') }}</div>
+
+    <EntertainmentEditorSheet
+      v-if="editor"
+      :is-new="editor.isNew"
+      :initial-name="editor.name"
+      :lamps="editor.lamps"
+      @save="onSaveArea"
+      @delete="onDeleteArea"
+      @cancel="editor = null"
+    />
   </div>
 </template>
 
@@ -215,6 +281,20 @@ async function setFps(n) {
   flex: 1;
   color: var(--ink-2);
 }
+.none {
+  font-size: 12px;
+  color: var(--ink-4);
+}
+.small {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.small:disabled,
+.output-select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .output-select {
   background: var(--inset);
   border: 1px solid var(--panel-line);
@@ -231,8 +311,9 @@ async function setFps(n) {
 .boost-value {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 11px;
-  width: 30px;
+  width: 46px;
   text-align: right;
+  white-space: nowrap;
   color: var(--ink-2);
 }
 .fps-chips {

@@ -59,7 +59,7 @@ function save() {
           :class="{ selected: m.selected }"
           @click="toggle(m)"
         >
-          <Checkbox :model-value="m.selected" @update:model-value="toggle(m)" />
+          <Checkbox :model-value="m.selected" @click.stop @update:model-value="toggle(m)" />
           <Icon :name="lampKind(m.archetype)" :size="18" style="color: var(--ink-3)" />
           <span class="member-name">{{ m.name }}</span>
           <span v-if="kind === 'room' && m.currentRoomName" class="in-room">{{ t('in_room_fmt', { room: m.currentRoomName }) }}</span>

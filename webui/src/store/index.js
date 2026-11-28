@@ -18,7 +18,9 @@ export const store = reactive({
     fps: 30,
     output: '',
     saturation: 1.6,
+    smoothing: 0.1, // seconds
     configId: null,
+    configs: [], // [{ id, name, channels }] - Entertainment areas
     channels: [], // [{ channel_id, name }]
     outputs: [],
   },
@@ -305,16 +307,13 @@ export async function initSync() {
   if (store.sync.initialized) return
   store.sync.initialized = true
 
-  const cfgs = await listEntertainmentConfigs()
-  if (cfgs.data?.length) {
-    store.sync.configId = cfgs.data[0].id
-    store.sync.channels = await getChannelNames(store.sync.configId)
-  }
+  const cfg = await loadConfig()
+  await loadAreas(cfg.sync_config_id)
   store.sync.outputs = await listOutputs()
 
-  const cfg = await loadConfig()
   store.sync.output = cfg.sync_output || ''
   store.sync.saturation = cfg.sync_saturation ?? 1.6
+  store.sync.smoothing = cfg.sync_smoothing ?? 0.1
   store.sync.fps = cfg.sync_fps ?? 30
 
   const status = await syncStatus()
@@ -322,9 +321,39 @@ export async function initSync() {
   if (status.running) store.sync.fps = status.fps
 }
 
+// Keeps `preferId` selected when it still exists, else falls back to the first area.
+async function loadAreas(preferId) {
+  store.sync.configs = (await listEntertainmentConfigs()).data ?? []
+  const area = store.sync.configs.find((c) => c.id === preferId) ?? store.sync.configs[0]
+  store.sync.configId = area?.id ?? null
+  store.sync.channels = area ? await getChannelNames(area.id) : []
+}
+
+export async function selectSyncArea(id) {
+  saveSettings({ sync_config_id: id })
+  await loadAreas(id)
+}
+
+export async function entertainmentLayout(configId) {
+  const res = report((await api()?.entertainment_layout(configId)) ?? { error: 'no_api' })
+  return res.data ?? []
+}
+
+export async function saveEntertainment(configId, name, members) {
+  const res = report((await api()?.save_entertainment(configId, name, members)) ?? { error: 'no_api' })
+  if (!res.error) await selectSyncArea(res.id)
+  return res
+}
+
+export async function deleteEntertainment(configId) {
+  const res = report((await api()?.delete_entertainment(configId)) ?? { error: 'no_api' })
+  if (!res.error) await loadAreas(null)
+  return res
+}
+
 export async function startSync() {
-  const { output, saturation, fps, configId } = store.sync
-  const res = (await api()?.start_sync(output, saturation, fps, configId)) ?? { error: 'no_api' }
+  const { output, saturation, fps, configId, smoothing } = store.sync
+  const res = (await api()?.start_sync(output, saturation, fps, configId, smoothing)) ?? { error: 'no_api' }
   if (!res.error) store.sync.running = true
   return res
 }
@@ -345,6 +374,12 @@ export function setSyncSaturation(saturation) {
   store.sync.saturation = saturation
   saveSettings({ sync_saturation: saturation })
   if (store.sync.running) api()?.set_sync_saturation(saturation)
+}
+
+export function setSyncSmoothing(smoothing) {
+  store.sync.smoothing = smoothing
+  saveSettings({ sync_smoothing: smoothing })
+  if (store.sync.running) api()?.set_sync_smoothing(smoothing)
 }
 
 export async function setSyncFps(fps) {
