@@ -19,7 +19,9 @@ os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
 
 import webview  # noqa: E402
 
-from .bridge import cert_fingerprint, discover_bridges, load_bridge, pinned_session, relocate_bridge  # noqa: E402
+from .bridge import (  # noqa: E402
+    cert_fingerprint, discover_bridges, load_bridge, members, pinned_session, relocate_bridge,
+)
 from .config import CONFIG_PATH, APP_NAME, load_config, save_config  # noqa: E402
 from .i18n import STRINGS  # noqa: E402
 from . import entertainment, sync  # noqa: E402
@@ -501,19 +503,9 @@ class WebSSE(threading.Thread):
         self._close()
 
 
-def _members(group, kind, lights):
-    """A room's children are devices (matched via each light's owner.rid), a
-    zone's children are lights directly."""
-    if kind == "zone":
-        ids = {c["rid"] for c in group.get("children", []) if c["rtype"] == "light"}
-        return [light for light in lights if light["id"] in ids]
-    ids = {c["rid"] for c in group.get("children", []) if c["rtype"] == "device"}
-    return [light for light in lights if light.get("owner", {}).get("rid") in ids]
-
-
 def _lights_of_group(bridge, kind, group_id):
     group = next((g for g in bridge.get(kind) if g["id"] == group_id), None)
-    return _members(group, kind, bridge.get("light")) if group else []
+    return members(group, kind, bridge.get("light")) if group else []
 
 
 def _group_overview(bridge):
@@ -530,7 +522,7 @@ def _group_overview(bridge):
                 "name": g.get("metadata", {}).get("name", "?"),
                 "grouped_light": next((s["rid"] for s in g.get("services", [])
                                        if s["rtype"] == "grouped_light"), None),
-                "lights": [light["id"] for light in _members(g, kind, lights)],
+                "lights": [light["id"] for light in members(g, kind, lights)],
                 "scenes": [(s["metadata"]["name"], s["id"]) for s in sorted(scenes, key=by_name)
                            if s.get("group", {}).get("rid") == g["id"]],
             })

@@ -89,6 +89,16 @@ class Bridge:
                 "zigbee_connectivity": self.get("zigbee_connectivity")}
 
 
+def members(group, kind, lights):
+    """Lights of a room or zone: a room's children are devices (matched via
+    each light's owner.rid), a zone's children are lights directly."""
+    if kind == "zone":
+        ids = {c["rid"] for c in group.get("children", []) if c["rtype"] == "light"}
+        return [light for light in lights if light["id"] in ids]
+    ids = {c["rid"] for c in group.get("children", []) if c["rtype"] == "device"}
+    return [light for light in lights if light.get("owner", {}).get("rid") in ids]
+
+
 def _mdns_bridges():
     """IPv4 of the bridges advertising _hue._tcp on the LAN, via avahi-browse
     (a system binary, like the rest of the project; ~1s). [] without avahi."""

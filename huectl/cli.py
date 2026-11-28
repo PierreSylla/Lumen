@@ -9,7 +9,7 @@ import argparse
 import requests
 
 from .config import APP_NAME, load_config, save_config
-from .bridge import cert_fingerprint, discover_bridges, load_bridge, pinned_session, relocate_bridge
+from .bridge import cert_fingerprint, discover_bridges, load_bridge, members, pinned_session, relocate_bridge
 
 
 def die(msg, code=1):
@@ -159,6 +159,51 @@ def _set(query, payload):
     return name
 
 
+def cmd_status(a):
+    """Room/zone states, or one target's. --json speaks Waybar's custom-module
+    protocol (text, alt, class, percentage, tooltip); any bar that runs a
+    command can use the plain output.
+
+    Computed lamp by lamp, not from grouped_light: an unplugged lamp keeps
+    on=true on the bridge, and must read as off here just like in the app."""
+    b = _bridge()
+    lights = b.get("light")
+    down = {z["owner"]["rid"] for z in b.get("zigbee_connectivity") if z["status"] != "connected"}
+    lit = {l["id"]: l.get("dimming", {}).get("brightness", 0) for l in lights
+           if l.get("on", {}).get("on") and l["owner"]["rid"] not in down}
+
+    def show(ids):
+        vals = [lit[i] for i in ids if i in lit]
+        return f"{round(sum(vals) / len(vals))}%" if vals else "off", vals
+
+    groups = [(_name(g), [l["id"] for l in members(g, rtype, lights)])
+              for rtype in ("room", "zone") for g in sorted(b.get(rtype), key=_name)]
+    groups = [(n, ids) for n, ids in groups if ids]  # an empty room has nothing to say
+
+    if a.target:
+        name, ids = next(((n, ids) for n, ids in groups if n.lower() == a.target.lower()), (None, None))
+        if ids is None:
+            light = _match(lights, a.target, "light")
+            name, ids = _name(light), [light["id"]]
+    else:
+        name, ids = "all", [l["id"] for l in lights]
+    text, vals = show(ids)
+
+    if a.json:
+        state = "on" if vals else "off"
+        print(json.dumps({
+            "text": text, "alt": state, "class": state,
+            "percentage": round(sum(vals) / len(vals)) if vals else 0,
+            "tooltip": "\n".join(f"{n}: {show(i)[0]}" for n, i in groups),
+        }, ensure_ascii=False))
+    elif a.target:
+        print(f"{name}: {text}")
+    else:
+        width = max((len(n) for n, _i in groups), default=0)
+        for n, i in groups:
+            print(f"{n:<{width}}  {show(i)[0]}")
+
+
 def cmd_on(a):
     print("on:", _set(a.target, {"on": {"on": True}}))
 
@@ -225,6 +270,10 @@ def build_parser():
     sub.add_parser("lights").set_defaults(func=cmd_lights)
     sub.add_parser("rooms").set_defaults(func=cmd_rooms)
     sub.add_parser("scenes").set_defaults(func=cmd_scenes)
+    sp = sub.add_parser("status", help="on/off and brightness, for status bars too")
+    sp.add_argument("target", nargs="?", help="room, zone or light (default: all lights)")
+    sp.add_argument("--json", action="store_true", help="Waybar custom-module JSON")
+    sp.set_defaults(func=cmd_status)
     for name, fn in (("on", cmd_on), ("off", cmd_off), ("toggle", cmd_toggle)):
         sp = sub.add_parser(name)
         sp.add_argument("target")

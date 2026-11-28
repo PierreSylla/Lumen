@@ -149,6 +149,8 @@ hue auth                     # press the bridge button
 hue lights                   # list lamps
 hue rooms                    # rooms and zones
 hue scenes                   # scenes
+hue status                   # each room/zone: brightness or off
+hue status "Living room"     # one room, zone or lamp
 hue on "Living room"         # turn a room/zone on
 hue toggle "Left lamp"       # toggle a lamp
 hue bri "Living room" 60     # brightness 0-100
@@ -176,6 +178,33 @@ bind = $mod, F1, exec, hue toggle "Living room"
 bind = $mod, F2, exec, hue scene "Relax"
 bind = $mod SHIFT, F1, exec, hue bri "Living room" +15
 ```
+
+### Status bar
+
+`hue status --json [target]` prints one line in Waybar's custom-module format:
+`text` (`60%` or `off`), `alt` and `class` (`on`/`off`, for `format-icons`
+and CSS), `percentage`, and a `tooltip` listing every room and zone. Unplugged
+lamps count as off, as in the app. Any other bar that runs a command can show
+the plain `hue status "Living room"` instead.
+
+Waybar (`~/.config/waybar/config.jsonc`, then add `"custom/hue"` to a modules list):
+
+```jsonc
+"custom/hue": {
+    "exec": "hue status --json \"Living room\"",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "format": "hue {}",
+    "on-click": "hue toggle \"Living room\"; pkill -RTMIN+8 waybar",
+    "on-scroll-up": "hue bri \"Living room\" +10; pkill -RTMIN+8 waybar",
+    "on-scroll-down": "hue bri \"Living room\" -10; pkill -RTMIN+8 waybar"
+}
+```
+
+The `pkill -RTMIN+8` refreshes the module right after a click instead of at the
+next 5 s tick (it matches `"signal": 8`). Dim the module when the lights are
+off with `#custom-hue.off { opacity: 0.5; }` in `style.css`.
 
 ## Project layout
 
@@ -242,11 +271,8 @@ webui/                 Vue 3 UI source, built to huectl/webui_dist/ (npm run
 
 ## Ideas for later
 
-- Pick the Entertainment area from the UI (the first one is used today).
 - Per-channel vertical mapping, using the height of each lamp rather than a
   full-height average.
-- A toast/error affordance for failed writes (the bridge's own transient
-  "communication issues" warnings are currently swallowed silently).
 
 ## License
 
