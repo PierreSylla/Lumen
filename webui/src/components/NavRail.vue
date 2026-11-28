@@ -111,7 +111,7 @@ const NAV_ITEMS = [
   align-items: center;
   gap: 5px;
   color: var(--ink-5);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.06em;
 }

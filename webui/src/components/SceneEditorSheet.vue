@@ -67,7 +67,7 @@ function save() {
   gap: 6px;
 }
 .field-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.12em;
   color: var(--ink-4);
@@ -104,7 +104,7 @@ function save() {
   text-overflow: ellipsis;
 }
 .lamp-state {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-4);
   flex: none;

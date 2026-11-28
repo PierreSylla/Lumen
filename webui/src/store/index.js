@@ -350,6 +350,10 @@ export async function saveEntertainment(configId, name, members) {
   return res
 }
 
+export async function identifyLamp(deviceId) {
+  report(await api()?.identify_lamp(deviceId))
+}
+
 export async function deleteEntertainment(configId) {
   const res = report((await api()?.delete_entertainment(configId)) ?? { error: 'no_api' })
   if (!res.error) await loadAreas(null)

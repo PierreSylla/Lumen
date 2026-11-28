@@ -94,7 +94,7 @@ const background = computed(() => sceneGradient(props.scene.actions, PILL_LINE))
   position: absolute;
   top: 6px;
   right: 6px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;

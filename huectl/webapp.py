@@ -263,26 +263,31 @@ class Api:
             return _err(e)
 
     def entertainment_layout(self, config_id=None):
-        """Every lamp able to stream (entertainment service with renderer),
-        with its x in that area, or None when it isn't a member."""
+        """Every lamp able to stream (entertainment service with renderer):
+        its x and z in that area (x None = not a member), its width setting
+        (see sync.channel_regions) and its device, for identify_lamp."""
         bridge = load_bridge()
         if bridge is None:
             return {"error": "not_configured"}
         try:
             names = {light["owner"]["rid"]: light["metadata"]["name"] for light in bridge.get("light")}
             config = entertainment.pick_config(bridge, config_id) if config_id else None
-            xs = {loc["service"]["rid"]: (loc.get("positions") or [{}])[0].get("x", 0.0)
-                  for loc in (config or {}).get("locations", {}).get("service_locations", [])}
-            lamps = [{"service": e["id"], "name": names.get(e["owner"]["rid"], "?"), "x": xs.get(e["id"])}
+            pos = {loc["service"]["rid"]: (loc.get("positions") or [{}])[0]
+                   for loc in (config or {}).get("locations", {}).get("service_locations", [])}
+            widths = load_config().get("sync_widths", {})
+            lamps = [{"service": e["id"], "device": e["owner"]["rid"], "name": names.get(e["owner"]["rid"], "?"),
+                      "x": pos[e["id"]].get("x", 0.0) if e["id"] in pos else None,
+                      "z": pos.get(e["id"], {}).get("z", 0.0), "width": widths.get(e["id"], "normal")}
                      for e in bridge.get("entertainment") if e.get("renderer")]
             return {"data": sorted(lamps, key=lambda lamp: lamp["name"].lower())}
         except Exception as e:
             return _err(e)
 
     def save_entertainment(self, config_id, name, members):
-        """members: [{"service": entertainment service id, "x": -1..1}]. Lumen
-        only reads x (see sync.channel_regions), so y/z of lamps already in the
-        area are kept as the official app left them; new ones get 0."""
+        """members: [{"service": entertainment service id, "x": -1..1, "z": -1..1,
+        "width": "narrow"|"normal"|"full"}]. x and z go to the bridge (the
+        official app sees them too); y (depth, unused by Lumen) is kept as the
+        official app left it. width is Lumen's own, in config `sync_widths`."""
         bridge = load_bridge()
         if bridge is None:
             return {"error": "not_configured"}
@@ -298,17 +303,30 @@ class Api:
                 # ponytail: one position per lamp; a gradient strip's segments all share it
                 locations.append({
                     "service": {"rid": m["service"], "rtype": "entertainment"},
-                    "positions": [{"x": float(m["x"]), "y": prev.get("y", 0.0), "z": prev.get("z", 0.0)}],
+                    "positions": [{"x": float(m["x"]), "y": prev.get("y", 0.0),
+                                   "z": float(m.get("z", prev.get("z", 0.0)))}],
                 })
             payload = {"metadata": {"name": name}, "locations": {"service_locations": locations}}
             if config_id:
                 bridge.put("entertainment_configuration", config_id, payload)
-                return {"ok": True, "id": config_id}
-            payload["configuration_type"] = "screen"
-            result = bridge.post("entertainment_configuration", payload)
-            return {"ok": True, "id": result["data"][0]["rid"]}
+            else:
+                payload["configuration_type"] = "screen"
+                config_id = bridge.post("entertainment_configuration", payload)["data"][0]["rid"]
+            widths = dict(load_config().get("sync_widths", {}))
+            for m in members:
+                if m.get("width", "normal") == "normal":
+                    widths.pop(m["service"], None)
+                else:
+                    widths[m["service"]] = m["width"]
+            save_config({"sync_widths": widths})
+            return {"ok": True, "id": config_id}
         except Exception as e:
             return _err(e)
+
+    def identify_lamp(self, device_id):
+        """The bridge's own identify: the lamp breathes once, then is back to
+        its previous state by itself."""
+        return self._write(lambda b: b.put("device", device_id, {"identify": {"action": "identify"}}))
 
     def delete_entertainment(self, config_id):
         return self._write(lambda b: b.delete("entertainment_configuration", config_id))

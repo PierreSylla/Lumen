@@ -39,10 +39,12 @@ Three commands sharing the same configuration:
 Lumen averages regions of your screen and streams them to the lamps over the
 Hue Entertainment API, at up to 50 frames per second.
 
-Create an Entertainment area in the official Hue app first, then open the
-Sync page (or run `hue-sync`). Each channel's horizontal position in that
-area is mapped onto the matching slice of the screen, so left lamps follow the
-left of the picture.
+Create an Entertainment area on the Sync page (+ NEW) or in the official Hue
+app, then start the sync (or run `hue-sync`). Each lamp follows the slice of
+the screen matching its position in that area, so left lamps follow the left
+of the picture. In the area editor, a lamp can also follow only the top or the
+bottom of the picture (a lamp above or below the screen), a narrow slice, or
+the whole width (an ambient lamp); "Identify" makes a lamp breathe once.
 
 Screen capture drives a system binary rather than a Python binding, and the
 first backend that works is used:

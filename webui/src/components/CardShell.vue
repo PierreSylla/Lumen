@@ -134,7 +134,7 @@ function onMasterToggle() {
   text-overflow: ellipsis;
 }
 .badge {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.1em;
   padding: 1px 5px;
@@ -143,12 +143,12 @@ function onMasterToggle() {
   width: fit-content;
 }
 .summary {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-4);
 }
 .edit-btn {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -170,7 +170,7 @@ function onMasterToggle() {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.1em;
   color: var(--ink-4);
@@ -189,7 +189,7 @@ function onMasterToggle() {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.12em;
   color: var(--ink-4);
@@ -200,7 +200,7 @@ function onMasterToggle() {
   background: var(--line);
 }
 .new-action {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--accent-text);
   background: none;

@@ -158,13 +158,13 @@ function setStartMinimized(value) {
   flex: none;
 }
 .ip {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   color: var(--ink);
   flex: 1;
 }
 .note {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-4);
 }
@@ -207,7 +207,7 @@ function setStartMinimized(value) {
   gap: 6px;
 }
 .chip.mono {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   width: 26px;
   justify-content: center;
   padding: 5px 0;

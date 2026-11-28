@@ -134,6 +134,13 @@ STRINGS = {
                     "to where it stands around your screen.",
         "ent_lamps_label": "LAMPS", "ent_left": "LEFT", "ent_right": "RIGHT",
         "del_ent_msg": "Delete the Entertainment area '{name}'?",
+        "ent_top": "Top", "ent_full_height": "Full height", "ent_bottom": "Bottom",
+        "ent_narrow": "Narrow", "ent_normal": "Normal", "ent_full_width": "Whole width",
+        "ent_height_tt": "Part of the picture this lamp follows: the top for a lamp above "
+                         "the screen, the bottom for one below it",
+        "ent_width_tt": "Narrow: a thin slice at its position. Whole width: the whole "
+                        "picture, for an ambient lamp",
+        "ent_identify": "Identify", "ent_identify_tt": "Make this lamp breathe once to spot it",
     },
     "fr": {
         "refresh_tt": "Rafraichir", "settings_tt": "Configuration",
@@ -270,6 +277,13 @@ STRINGS = {
                     "la ou elle se trouve autour de ton ecran.",
         "ent_lamps_label": "LAMPES", "ent_left": "GAUCHE", "ent_right": "DROITE",
         "del_ent_msg": "Supprimer la zone Entertainment '{name}' ?",
+        "ent_top": "Haut", "ent_full_height": "Toute la hauteur", "ent_bottom": "Bas",
+        "ent_narrow": "Etroite", "ent_normal": "Normale", "ent_full_width": "Toute la largeur",
+        "ent_height_tt": "Partie de l'image que suit la lampe : le haut pour une lampe au-dessus "
+                         "de l'ecran, le bas pour une lampe en dessous",
+        "ent_width_tt": "Etroite : une fine tranche a sa position. Toute la largeur : toute "
+                        "l'image, pour une lampe d'ambiance",
+        "ent_identify": "Identifier", "ent_identify_tt": "Faire respirer la lampe une fois pour la reperer",
     },
 }
 

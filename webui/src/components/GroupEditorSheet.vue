@@ -89,7 +89,7 @@ function save() {
   color: var(--ink);
 }
 .badge {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
   padding: 2px 6px;
   border-radius: 3px;
@@ -107,7 +107,7 @@ function save() {
   gap: 6px;
 }
 .field-label {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.12em;
   color: var(--ink-4);
@@ -141,7 +141,7 @@ function save() {
   text-overflow: ellipsis;
 }
 .in-room {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-4);
   flex: none;

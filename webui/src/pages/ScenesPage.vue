@@ -62,7 +62,7 @@ const BADGE = {
   color: var(--ink);
 }
 .badge {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.1em;
   padding: 1px 5px;
@@ -75,7 +75,7 @@ const BADGE = {
   background: var(--line);
 }
 .new-action {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--accent-text);
   background: none;

@@ -93,6 +93,10 @@ echo "Building the web UI (webui/ -> huectl/webui_dist/)..."
 
 # -- 4. Install the Python package --------------------------------------------
 
+# setuptools builds in-tree and never prunes build/: every past UI bundle
+# (hashed index-*.js/css) piled up there and shipped in each new install.
+rm -rf "$REPO_ROOT/build"
+
 echo
 if command -v pipx >/dev/null 2>&1; then
     echo "Installing with pipx (isolated environment)..."

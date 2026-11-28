@@ -48,7 +48,7 @@ const { t } = useI18n()
   gap: 2px;
 }
 .kicker {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;

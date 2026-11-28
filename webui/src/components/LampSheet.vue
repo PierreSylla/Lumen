@@ -166,13 +166,13 @@ function onWheelDown(e) {
   color: var(--ink);
 }
 .meta {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.08em;
   color: var(--ink-4);
 }
 .close-btn {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -220,7 +220,7 @@ function onWheelDown(e) {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;

@@ -62,27 +62,41 @@ class TestColorSource(ColorSource):
         return out[:n]
 
 
-def channel_regions(config, width, height, band=0.4):
+def channel_regions(config, width, height, band=0.4, widths=None):
     """Screen box each Entertainment channel should follow, ordered by channel id.
 
     A channel's x (-1 left .. +1 right) maps straight onto a horizontal slice of
-    the screen, which is exactly what ambilight needs. y (depth) and z (height)
-    are ignored on purpose: most areas leave them flat, and guessing a vertical
-    split out of them looks worse than averaging the full height.
+    the screen, which is exactly what ambilight needs. band is the fraction of
+    screen width each channel averages, so neighbouring lamps overlap slightly
+    instead of showing hard seams. y (depth) is ignored.
 
-    band is the fraction of screen width each channel averages, so neighbouring
-    lamps overlap slightly instead of showing hard seams.
+    z (height, -1 floor .. +1 ceiling): a lamp clearly above the screen follows
+    the top `band` of the picture, one clearly below it the bottom; anything in
+    between (most areas leave z at 0) averages the full height.
+
+    widths: Lumen's per-lamp setting, keyed by entertainment service id -
+    "narrow" halves the band, "full" averages the whole width. Lamps not in it
+    keep the band, so no setting at all gives the original regions exactly.
     """
+    widths = widths or {}
+    services = {c["channel_id"]: ((c.get("members") or [{}])[0].get("service") or {}).get("rid")
+                for c in config.get("channels", [])}
     regions = []
-    half = band / 2.0
-    for cid, x, _y, _z in entertainment.channel_positions(config):
-        centre = (x + 1.0) / 2.0
-        x0 = int(round(max(0.0, centre - half) * width))
-        x1 = int(round(min(1.0, centre + half) * width))
+    for cid, x, _y, z in entertainment.channel_positions(config):
+        span = widths.get(services.get(cid))
+        if span == "full":
+            x0, x1 = 0, width
+        else:
+            half = band / (4.0 if span == "narrow" else 2.0)
+            centre = (x + 1.0) / 2.0
+            x0 = int(round(max(0.0, centre - half) * width))
+            x1 = int(round(min(1.0, centre + half) * width))
         if x1 <= x0:                      # never hand back an empty box
             x0 = min(x0, width - 1)
             x1 = x0 + 1
-        regions.append((cid, (x0, 0, x1, height)))
+        rows = max(1, int(round(band * height)))
+        y0, y1 = (0, rows) if z > 1 / 3 else (height - rows, height) if z < -1 / 3 else (0, height)
+        regions.append((cid, (x0, y0, x1, y1)))
     return regions
 
 
@@ -113,7 +127,8 @@ class ScreenCapture(ColorSource):
 
     def configure(self, config):
         if not self.regions:
-            self.regions = channel_regions(config, self.width, self.height)
+            self.regions = channel_regions(config, self.width, self.height,
+                                           widths=load_config().get("sync_widths"))
 
     def set_output(self, output):
         """Retarget the capture while streaming.
@@ -137,15 +152,21 @@ class ScreenCapture(ColorSource):
     def sample(self, n):
         stream = self._open()
         buf = stream.latest()
-        # Letterboxed film: average the picture only, not the black bars,
-        # or every lamp runs a quarter too dark.
+        # Letterboxed film: average the picture only, not the black bars, or
+        # every lamp runs a quarter too dark. Regions are laid out on the full
+        # frame and squeezed into the picture, so "top" means top of the film.
         top, bottom = self._bars = capture.letterbox(
             buf, self.width, self.height, stream.bpp, self._bars)
+        picture = self.height - top - bottom
+
+        def fit(y):
+            return top + y * picture // self.height
+
         out = [capture.punch(
                    capture.region_average(buf, self.width, stream.bpp,
-                                          (x0, top, x1, self.height - bottom)),
+                                          (x0, fit(y0), x1, max(fit(y1), fit(y0) + 1))),
                    self.saturation, self.gamma)
-               for _cid, (x0, _y0, x1, _y1) in self.regions[:n]]
+               for _cid, (x0, y0, x1, y1) in self.regions[:n]]
         out = self._smooth(out)
         while len(out) < n:               # more channels than mapped regions
             out.append(out[-1] if out else (0, 0, 0))

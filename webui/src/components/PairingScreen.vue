@@ -110,7 +110,7 @@ async function onPair() {
   gap: 22px;
   background: var(--app-bg);
   color: var(--ink);
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-ui);
   font-size: 13px;
 }
 .heading {
@@ -138,7 +138,7 @@ async function onPair() {
   gap: 10px;
   padding: 12px 14px;
   border-radius: 11px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
 }
 .step .index {
@@ -148,7 +148,7 @@ async function onPair() {
 }
 .step .text {
   flex: 1;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-ui);
   font-size: 13px;
 }
 .step.done {

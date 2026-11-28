@@ -73,6 +73,54 @@ def test_smoothing():
     assert r < 20 and b > 235, (r, b)  # ...and settles after a few time constants
 
 
+def area(*lamps):
+    """lamps: (channel_id, x, z, service id)."""
+    return {"channels": [{"channel_id": cid, "position": {"x": x, "y": 0.0, "z": z},
+                          "members": [{"service": {"rid": sid, "rtype": "entertainment"}}]}
+                         for cid, x, z, sid in lamps]}
+
+
+def legacy_regions(config, width, height, band=0.4):
+    """channel_regions as it was before per-lamp height/width, verbatim."""
+    regions = []
+    half = band / 2.0
+    for c in sorted(config["channels"], key=lambda c: c["channel_id"]):
+        centre = (c["position"]["x"] + 1.0) / 2.0
+        x0 = int(round(max(0.0, centre - half) * width))
+        x1 = int(round(min(1.0, centre + half) * width))
+        if x1 <= x0:
+            x0 = min(x0, width - 1)
+            x1 = x0 + 1
+        regions.append((c["channel_id"], (x0, 0, x1, height)))
+    return regions
+
+
+def test_no_setting_keeps_original_regions():
+    cfg = area((3, 0.29352, 0.0, "s3"), (0, -1.0, 0.0, "s0"), (2, -0.57353, 0.2, "s2"),
+               (1, 1.0, -0.3, "s1"), (4, 0.0, 0.0, "s4"))
+    for w, h in ((64, 36), (63, 35), (1, 1)):
+        assert sync.channel_regions(cfg, w, h) == legacy_regions(cfg, w, h), (w, h)
+
+
+def test_height_and_width():
+    cfg = area((0, 0.0, 1.0, "top"), (1, 0.0, -1.0, "bottom"), (2, -1.0, 0.0, "narrow"),
+               (3, 0.5, 0.0, "full"))
+    r = dict(sync.channel_regions(cfg, W, H, widths={"narrow": "narrow", "full": "full"}))
+    assert r[0] == (19, 0, 45, 14) and r[1] == (19, 22, 45, 36)  # top / bottom 40%
+    assert r[2] == (0, 0, 6, H)  # half the band, against the left edge
+    assert r[3] == (0, 0, W, H)  # x ignored
+
+
+def test_top_and_bottom_follow_the_film_not_the_bars():
+    bars, film = [(0, 0, 0)] * 5, [(255, 0, 0)] * 13 + [(0, 0, 255)] * 13
+    cfg = area((0, 0.0, 1.0, "a"), (1, 0.0, -1.0, "b"), (2, 0.0, 0.0, "c"))
+    sc = capture_on(frame(bars + film + bars), smoothing=0)
+    sc.regions = sync.channel_regions(cfg, W, H)
+    top, bottom, whole = sc.sample(3)
+    assert top == (255, 0, 0) and bottom == (0, 0, 255), (top, bottom)
+    assert whole == (127, 0, 127), whole
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
