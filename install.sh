@@ -56,7 +56,7 @@ if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" || "${XDG_CURRENT_DESKTOP:-}" =~ [Hh
     SYNC_PKGS=(wf-recorder)
     SYNC_WHY="Hyprland/Sway detected - wlroots backend"
 elif [[ "${XDG_SESSION_TYPE:-}" == "wayland" ]]; then
-    SYNC_PKGS=(gstreamer gst-plugin-pipewire pipewire-utils xdg-desktop-portal)
+    SYNC_PKGS=(gstreamer gst-plugin-pipewire pipewire xdg-desktop-portal)
     SYNC_WHY="other Wayland compositor detected - portal backend"
 elif [[ "${XDG_SESSION_TYPE:-}" == "x11" ]]; then
     SYNC_PKGS=(ffmpeg)
@@ -93,9 +93,10 @@ echo "Building the web UI (webui/ -> huectl/webui_dist/)..."
 
 # -- 4. Install the Python package --------------------------------------------
 
-# setuptools builds in-tree and never prunes build/: every past UI bundle
-# (hashed index-*.js/css) piled up there and shipped in each new install.
-rm -rf "$REPO_ROOT/build"
+# setuptools builds in-tree and never prunes: every past UI bundle (hashed
+# index-*.js/css) piled up in build/ and shipped in each new install, and a
+# stale *.egg-info/SOURCES.txt keeps adding files that are long gone.
+rm -rf "$REPO_ROOT/build" "$REPO_ROOT"/*.egg-info
 
 echo
 if command -v pipx >/dev/null 2>&1; then

@@ -83,7 +83,16 @@ older versions may lack it, in which case re-pair once.
 
 ## Installation
 
-**Quick install (Arch/CachyOS):**
+**Arch / CachyOS, from the AUR:**
+
+```bash
+paru -S lumen-hue        # or: yay -S lumen-hue
+```
+
+Pulls every runtime dependency; screen sync and bridge discovery backends are
+listed as optional ones (`wf-recorder`, `gst-plugin-pipewire`, `avahi`...).
+
+**Quick install from a clone (Arch/CachyOS):**
 
 ```bash
 ./install.sh
@@ -139,7 +148,7 @@ backend from the table above:
 # Hyprland / Sway
 sudo pacman -S wf-recorder
 # any other compositor, through the desktop portal
-sudo pacman -S gstreamer gst-plugin-pipewire pipewire-utils xdg-desktop-portal
+sudo pacman -S gstreamer gst-plugin-pipewire pipewire xdg-desktop-portal
 ```
 
 Bridge detection, and following the bridge when the router gives it a new
