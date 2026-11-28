@@ -4,12 +4,22 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lumen-hue"
-version = "0.8.0"
+dynamic = ["version"]
 description = "Desktop control for Philips Hue (Wayland/Hyprland) via the local CLIP v2 API, with screen-sync ambilight"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
+authors = [{ name = "Pierre Sylla" }]
+keywords = ["philips-hue", "hue", "ambilight", "screen-sync", "wayland", "hyprland", "smart-lights"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Home Automation",
+]
 dependencies = [
     "requests>=2.28",
     "pywebview>=5.0",
@@ -28,12 +38,21 @@ dependencies = [
 # venv with `pip install pyinstaller` works just as well and needs no sudo.
 dev = ["pyinstaller>=6.0"]
 
+[project.urls]
+Homepage = "https://github.com/PierreSylla/Lumen"
+Issues = "https://github.com/PierreSylla/Lumen/issues"
+
 [project.scripts]
 hue = "huectl.cli:main"
 hue-sync = "huectl.sync:main"
 hue-webui = "huectl.webapp:main"
 
-[tool.setuptools]
-packages = ["huectl"]
+# Namespace discovery so huectl/webui_dist (the built UI, no __init__.py) is a
+# declared package rather than data setuptools warns it may stop shipping.
+[tool.setuptools.packages.find]
+include = ["huectl*"]
+exclude = ["*.__pycache__"]
+[tool.setuptools.dynamic]
+version = { attr = "huectl.__version__" }
 [tool.setuptools.package-data]
 huectl = ["webui_dist/**/*"]

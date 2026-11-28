@@ -5,7 +5,7 @@ but the UI runs anywhere `pywebview`'s GTK/WebKit backend does). Everything
 goes through the bridge's local API (CLIP v2): no cloud, and no
 dependency on the mobile app once paired.
 
-![Lumen's Rooms page: room cards with scenes and per-lamp brightness](docs/screenshots/rooms.png)
+![Lumen's Rooms page: room cards with scenes and per-lamp brightness](https://raw.githubusercontent.com/PierreSylla/Lumen/master/docs/screenshots/rooms.png)
 
 Three commands sharing the same configuration:
 
@@ -48,8 +48,8 @@ Three commands sharing the same configuration:
 
 | | |
 |---|---|
-| ![Lamp sheet: colour wheel, brightness, whites and effects](docs/screenshots/lamp.png) | ![Scenes page: scenes grouped by room and zone](docs/screenshots/scenes.png) |
-| ![Screen sync running: live colour of each channel](docs/screenshots/sync.png) | ![Rooms page in the light theme](docs/screenshots/rooms-light.png) |
+| ![Lamp sheet: colour wheel, brightness, whites and effects](https://raw.githubusercontent.com/PierreSylla/Lumen/master/docs/screenshots/lamp.png) | ![Scenes page: scenes grouped by room and zone](https://raw.githubusercontent.com/PierreSylla/Lumen/master/docs/screenshots/scenes.png) |
+| ![Screen sync running: live colour of each channel](https://raw.githubusercontent.com/PierreSylla/Lumen/master/docs/screenshots/sync.png) | ![Rooms page in the light theme](https://raw.githubusercontent.com/PierreSylla/Lumen/master/docs/screenshots/rooms-light.png) |
 
 Screenshots use the app's built-in demo data.
 
@@ -94,14 +94,27 @@ installs `hue`/`hue-webui`/`hue-sync` with `pipx` (falls back to `pip
 install --user`), offers the desktop launcher, and cleans up `hue-gui` if an
 older install left it behind. `./install.sh -y` skips every prompt.
 
+**From PyPI** (any distro; no Node needed, the UI ships prebuilt):
+
+```bash
+pipx install --system-site-packages lumen-hue
+```
+
+The app needs PyGObject, WebKitGTK and an AppIndicator library from your
+distro first - PyGObject binds the system GTK, so it can't come from pip, and
+`--system-site-packages` is what lets the app see it. On Arch:
+`python-gobject webkit2gtk-4.1 libayatana-appindicator`; on Debian/Ubuntu,
+e.g. `python3-gi gir1.2-webkit2-4.1 gir1.2-ayatanaappindicator3-0.1`. The
+`hue` CLI alone needs none of that.
+
 **Manual install**, or on another distro - requires Python >= 3.10 and
 Node.js/npm (build-time only, for the UI):
 
 ```bash
 # from the project directory
 cd webui && npm install && npm run build && cd ..
-# recommended (isolated environment)
-pipx install .            
+# recommended (isolated environment; the flag lets it see the system PyGObject)
+pipx install --system-site-packages .
 # or
 pip install --user .
 ```
@@ -315,6 +328,15 @@ webui/                 Vue 3 UI source, built to huectl/webui_dist/ (npm run
 - WebKitGTK's DMABUF renderer can crash on load (Wayland protocol error)
   on hybrid Intel+NVIDIA setups; `hue-webui` sets
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` before import to avoid it.
+
+## Releasing
+
+1. Bump `__version__` in `huectl/__init__.py` - the only place it lives.
+2. Commit, then tag and push: `git tag v1.1.0 && git push origin master v1.1.0`.
+3. The Release workflow builds the UI and the package, checks the tag matches
+   the version, and publishes to PyPI through Trusted Publishing (no token
+   stored anywhere). Run it by hand from the Actions tab to check a build
+   without publishing.
 
 ## License
 
