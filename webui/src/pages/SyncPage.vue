@@ -232,7 +232,7 @@ async function setFps(n) {
 }
 .label-row {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--ink-4);
 }
@@ -263,7 +263,7 @@ async function setFps(n) {
 }
 .channel-name {
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: 10px;
   color: var(--ink-4);
   white-space: nowrap;
   overflow: hidden;
@@ -282,12 +282,12 @@ async function setFps(n) {
   color: var(--ink-2);
 }
 .none {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-4);
 }
 .small {
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: 13px;
   border-radius: 8px;
 }
 .small:disabled,
@@ -300,7 +300,7 @@ async function setFps(n) {
   border: 1px solid var(--panel-line);
   border-radius: 8px;
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-family: inherit;
   color: var(--ink-2);
 }
@@ -310,7 +310,7 @@ async function setFps(n) {
 }
 .boost-value {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   width: 46px;
   text-align: right;
   white-space: nowrap;
@@ -322,7 +322,7 @@ async function setFps(n) {
 }
 .fps-chip {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px 8px;
   border-radius: 6px;
   background: var(--inset);
@@ -349,12 +349,12 @@ async function setFps(n) {
   color: var(--danger);
 }
 .error {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--danger);
 }
 .note {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-4);
 }
 </style>

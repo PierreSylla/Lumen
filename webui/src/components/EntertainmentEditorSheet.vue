@@ -124,7 +124,7 @@ function save() {
   color: var(--ink);
 }
 .hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-4);
   text-wrap: pretty;
 }
@@ -135,7 +135,7 @@ function save() {
 }
 .field-label {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--ink-4);
 }
@@ -176,14 +176,14 @@ function save() {
   gap: 4px;
 }
 .opt-label {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
   margin-right: 4px;
 }
 .chip {
   padding: 4px 9px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 13px;
   background: var(--inset);
   color: var(--ink-3);
   border: none;
@@ -206,7 +206,7 @@ function save() {
 .member-name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;

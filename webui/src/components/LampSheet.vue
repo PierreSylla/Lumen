@@ -167,13 +167,13 @@ function onWheelDown(e) {
 }
 .meta {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--ink-4);
 }
 .close-btn {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -221,7 +221,7 @@ function onWheelDown(e) {
   justify-content: space-between;
   align-items: baseline;
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-4);
@@ -258,7 +258,7 @@ function onWheelDown(e) {
   gap: 4px;
 }
 .in-value {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .effects-block {
@@ -274,7 +274,7 @@ function onWheelDown(e) {
 .effect-chip {
   padding: 5px 11px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 13px;
   background: var(--inset);
   color: var(--ink-3);
   border: none;

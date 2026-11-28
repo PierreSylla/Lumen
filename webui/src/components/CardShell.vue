@@ -81,7 +81,7 @@ function onMasterToggle() {
           v-for="scene in group.scenes"
           :key="scene.id"
           :scene="scene"
-          height="54px"
+          height="68px"
           @recall="emit('recall-scene', $event)"
         />
       </div>
@@ -135,7 +135,7 @@ function onMasterToggle() {
 }
 .badge {
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.1em;
   padding: 1px 5px;
   border-radius: 3px;
@@ -144,12 +144,12 @@ function onMasterToggle() {
 }
 .summary {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-4);
 }
 .edit-btn {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -171,7 +171,7 @@ function onMasterToggle() {
   justify-content: space-between;
   align-items: baseline;
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--ink-4);
 }
@@ -190,7 +190,7 @@ function onMasterToggle() {
   align-items: center;
   gap: 8px;
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--ink-4);
 }
@@ -201,7 +201,7 @@ function onMasterToggle() {
 }
 .new-action {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--accent-text);
   background: none;
   border: none;

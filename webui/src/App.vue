@@ -236,7 +236,7 @@ async function onDeleteScene() {
   display: flex;
   background: var(--app-bg);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   overflow: hidden;
 }
 .content {
@@ -262,7 +262,7 @@ async function onDeleteScene() {
   background: var(--danger-bg);
   border: 1px solid var(--danger-line);
   color: var(--danger);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   cursor: pointer;
   z-index: 100;

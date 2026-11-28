@@ -13,7 +13,7 @@ const emit = defineEmits(['repair'])
 const { theme } = useTheme()
 const { t, setLang } = useI18n()
 
-const config = ref({ bridge_ip: '', has_client_key: false, columns: 2, language: 'en', start_minimized: false, sleep_off_group: '' })
+const config = ref({ bridge_ip: '', has_client_key: false, language: 'en', start_minimized: false, sleep_off_group: '' })
 
 // The synthetic "Others" card has no grouped_light to switch off in one go.
 const sleepRooms = computed(() => store.roomGroups.filter((g) => g.groupedLightId))
@@ -43,11 +43,6 @@ function setLanguage(code) {
   config.value.language = code
   setLang(code)
   saveSettings({ language: code })
-}
-
-function setColumns(n) {
-  config.value.columns = n
-  saveSettings({ columns: n })
 }
 
 function setStartMinimized(value) {
@@ -91,22 +86,6 @@ function setStartMinimized(value) {
         <div class="chips">
           <button type="button" class="chip" :class="{ selected: config.language === 'en' }" @click="setLanguage('en')">English</button>
           <button type="button" class="chip" :class="{ selected: config.language === 'fr' }" @click="setLanguage('fr')">Francais</button>
-        </div>
-      </div>
-
-      <div class="row">
-        <span class="label">{{ t('columns_label') }}</span>
-        <div class="chips">
-          <button
-            v-for="n in [1, 2, 3, 4]"
-            :key="n"
-            type="button"
-            class="chip mono"
-            :class="{ selected: config.columns === n }"
-            @click="setColumns(n)"
-          >
-            {{ n }}
-          </button>
         </div>
       </div>
 
@@ -159,13 +138,13 @@ function setStartMinimized(value) {
 }
 .ip {
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
   flex: 1;
 }
 .note {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-4);
 }
 .bridge-actions {
@@ -176,7 +155,7 @@ function setStartMinimized(value) {
   flex: 1;
   border-radius: 8px;
   padding: 7px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .appearance {
   gap: 12px;
@@ -197,7 +176,7 @@ function setStartMinimized(value) {
 .chip {
   padding: 5px 11px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 13px;
   background: var(--inset);
   color: var(--ink-3);
   border: none;
@@ -205,12 +184,6 @@ function setStartMinimized(value) {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.chip.mono {
-  font-family: var(--font-ui);
-  width: 26px;
-  justify-content: center;
-  padding: 5px 0;
 }
 .chip.selected {
   background: var(--accent);
@@ -221,7 +194,7 @@ function setStartMinimized(value) {
   border: 1px solid var(--panel-line);
   border-radius: 8px;
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-family: inherit;
   color: var(--ink-2);
 }

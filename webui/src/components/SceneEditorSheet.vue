@@ -68,7 +68,7 @@ function save() {
 }
 .field-label {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--ink-4);
   text-transform: uppercase;
@@ -97,7 +97,7 @@ function save() {
 .lamp-name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -105,12 +105,12 @@ function save() {
 }
 .lamp-state {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-4);
   flex: none;
 }
 .note {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-4);
 }
 .footer {

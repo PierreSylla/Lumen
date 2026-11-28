@@ -13,7 +13,7 @@ defineProps({
 <style scoped>
 .btn {
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   border-radius: 9px;
   padding: 8px 16px;

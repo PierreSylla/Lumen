@@ -86,7 +86,7 @@ const NAV_ITEMS = [
 }
 .nav-item .label,
 .theme-btn .label {
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 600;
@@ -112,7 +112,7 @@ const NAV_ITEMS = [
   gap: 5px;
   color: var(--ink-5);
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.06em;
 }
 .dot {

@@ -49,7 +49,7 @@ const { t } = useI18n()
 }
 .kicker {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-4);
@@ -73,7 +73,7 @@ const { t } = useI18n()
 }
 .add-btn {
   padding: 6px 11px;
-  font-size: 12px;
+  font-size: 13px;
   font-family: inherit;
 }
 .refresh-btn {

@@ -297,11 +297,6 @@ webui/                 Vue 3 UI source, built to huectl/webui_dist/ (npm run
   on hybrid Intel+NVIDIA setups; `hue-webui` sets
   `WEBKIT_DISABLE_DMABUF_RENDERER=1` before import to avoid it.
 
-## Ideas for later
-
-- Per-channel vertical mapping, using the height of each lamp rather than a
-  full-height average.
-
 ## License
 
 GNU General Public License v3.0 or later (GPL-3.0-or-later). See `LICENSE`.

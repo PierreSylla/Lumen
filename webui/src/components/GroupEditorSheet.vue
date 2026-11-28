@@ -90,14 +90,14 @@ function save() {
 }
 .badge {
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: 10px;
   padding: 2px 6px;
   border-radius: 3px;
   border: 1px solid;
   flex: none;
 }
 .hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-4);
   text-wrap: pretty;
 }
@@ -108,7 +108,7 @@ function save() {
 }
 .field-label {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--ink-4);
 }
@@ -134,7 +134,7 @@ function save() {
 .member-name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -142,7 +142,7 @@ function save() {
 }
 .in-room {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--ink-4);
   flex: none;
 }

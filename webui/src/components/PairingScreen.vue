@@ -111,7 +111,7 @@ async function onPair() {
   background: var(--app-bg);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: 14px;
 }
 .heading {
   display: flex;
@@ -139,7 +139,7 @@ async function onPair() {
   padding: 12px 14px;
   border-radius: 11px;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
 }
 .step .index {
   width: 16px;
@@ -149,7 +149,7 @@ async function onPair() {
 .step .text {
   flex: 1;
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: 14px;
 }
 .step.done {
   background: var(--panel);
@@ -160,7 +160,7 @@ async function onPair() {
 }
 .step.done .value {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 13px;
 }
 .step.active {
   border: 1px solid var(--pill-line);
@@ -189,7 +189,7 @@ async function onPair() {
   transition: width 1s linear;
 }
 .error {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--danger);
 }
 .footer {
@@ -206,7 +206,7 @@ async function onPair() {
   background: none;
   border: none;
   color: var(--ink-4);
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
 }
 </style>

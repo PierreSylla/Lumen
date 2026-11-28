@@ -60,7 +60,7 @@ const background = computed(() => sceneGradient(props.scene.actions, PILL_LINE))
   padding: 4px 7px;
   background: rgba(6, 7, 9, 0.62);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -95,7 +95,7 @@ const background = computed(() => sceneGradient(props.scene.actions, PILL_LINE))
   top: 6px;
   right: 6px;
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   background: rgba(6, 7, 9, 0.55);

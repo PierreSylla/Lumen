@@ -69,7 +69,6 @@ class Api:
         return {
             "bridge_ip": cfg.get("bridge_ip"),
             "has_client_key": bool(cfg.get("client_key")),
-            "columns": cfg.get("columns", 2),
             "language": cfg.get("language", "en"),
             "start_minimized": cfg.get("start_minimized", False),
             "sync_output": cfg.get("sync_output", ""),
@@ -81,7 +80,7 @@ class Api:
         }
 
     def save_settings(self, patch):
-        allowed = {"columns", "language", "start_minimized", "sync_output", "sync_saturation", "sync_fps",
+        allowed = {"language", "start_minimized", "sync_output", "sync_saturation", "sync_fps",
                    "sync_smoothing", "sync_config_id", "sleep_off_group"}
         save_config({k: v for k, v in patch.items() if k in allowed})
         return {"ok": True}

@@ -35,7 +35,7 @@ const BADGE = {
           v-for="scene in section.scenes"
           :key="scene.id"
           :scene="scene"
-          height="78px"
+          height="96px"
           show-edit
           @recall="$emit('recall-scene', $event)"
           @edit="$emit('edit-scene', $event)"
@@ -63,7 +63,7 @@ const BADGE = {
 }
 .badge {
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.1em;
   padding: 1px 5px;
   border-radius: 3px;
@@ -76,7 +76,7 @@ const BADGE = {
 }
 .new-action {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--accent-text);
   background: none;
   border: none;
