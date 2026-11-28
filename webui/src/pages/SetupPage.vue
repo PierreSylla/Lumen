@@ -158,13 +158,13 @@ function setStartMinimized(value) {
   flex: none;
 }
 .ip {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 13px;
   color: var(--ink);
   flex: 1;
 }
 .note {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--ink-4);
 }
@@ -207,7 +207,7 @@ function setStartMinimized(value) {
   gap: 6px;
 }
 .chip.mono {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   width: 26px;
   justify-content: center;
   padding: 5px 0;

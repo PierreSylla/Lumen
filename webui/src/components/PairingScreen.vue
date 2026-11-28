@@ -138,7 +138,7 @@ async function onPair() {
   gap: 10px;
   padding: 12px 14px;
   border-radius: 11px;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 11px;
 }
 .step .index {

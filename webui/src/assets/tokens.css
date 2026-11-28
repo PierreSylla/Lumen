@@ -3,8 +3,7 @@
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --font-ui: 'IBM Plex Sans', sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --font-ui: 'IBM Plex Sans', sans-serif; /* its digits are all one width: readouts stay aligned */
   --app-bg: #101216;
   --rail-bg: #0b0d10;
   --line: #1c2027;

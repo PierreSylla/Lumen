@@ -78,6 +78,7 @@ function save() {
           </div>
           <div v-if="r.selected" class="line options" @click.stop>
             <div class="chips" :title="t('ent_height_tt')">
+              <span class="opt-label">{{ t('ent_height_label') }}</span>
               <button
                 v-for="h in HEIGHTS"
                 :key="h.key"
@@ -90,6 +91,7 @@ function save() {
               </button>
             </div>
             <div class="chips" :title="t('ent_width_tt')">
+              <span class="opt-label">{{ t('ent_width_label') }}</span>
               <button
                 v-for="w in WIDTHS"
                 :key="w.key"
@@ -132,7 +134,7 @@ function save() {
   gap: 6px;
 }
 .field-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 10px;
   letter-spacing: 0.12em;
   color: var(--ink-4);
@@ -170,7 +172,13 @@ function save() {
 }
 .chips {
   display: flex;
+  align-items: center;
   gap: 4px;
+}
+.opt-label {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-right: 4px;
 }
 .chip {
   padding: 4px 9px;

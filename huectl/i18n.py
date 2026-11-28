@@ -131,7 +131,9 @@ STRINGS = {
         "ent_area_label": "Entertainment area", "ent_none": "None yet",
         "ent_new_title": "New Entertainment area",
         "ent_hint": "Lumen spreads the screen left to right over the lamps: slide each one "
-                    "to where it stands around your screen.",
+                    "to where it stands around your screen. Height and width set which part "
+                    "of the picture it follows.",
+        "ent_height_label": "Height", "ent_width_label": "Width",
         "ent_lamps_label": "LAMPS", "ent_left": "LEFT", "ent_right": "RIGHT",
         "del_ent_msg": "Delete the Entertainment area '{name}'?",
         "ent_top": "Top", "ent_full_height": "Full height", "ent_bottom": "Bottom",
@@ -274,7 +276,9 @@ STRINGS = {
         "ent_area_label": "Zone Entertainment", "ent_none": "Aucune pour l'instant",
         "ent_new_title": "Nouvelle zone Entertainment",
         "ent_hint": "Lumen repartit l'ecran de gauche a droite sur les lampes : place chacune "
-                    "la ou elle se trouve autour de ton ecran.",
+                    "la ou elle se trouve autour de ton ecran. Hauteur et largeur choisissent "
+                    "la partie de l'image qu'elle suit.",
+        "ent_height_label": "Hauteur", "ent_width_label": "Largeur",
         "ent_lamps_label": "LAMPES", "ent_left": "GAUCHE", "ent_right": "DROITE",
         "del_ent_msg": "Supprimer la zone Entertainment '{name}' ?",
         "ent_top": "Haut", "ent_full_height": "Toute la hauteur", "ent_bottom": "Bas",

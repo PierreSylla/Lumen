@@ -111,7 +111,7 @@ const sliderFill = computed(() => dimmed(props.lamp.color, props.lamp.bri))
   flex: 0 0 100px;
 }
 .readout {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 10px;
   width: 30px;
   text-align: right;
@@ -124,7 +124,7 @@ const sliderFill = computed(() => dimmed(props.lamp.color, props.lamp.bri))
   color: var(--ink-4);
 }
 .unreachable-tag {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 10px;
   letter-spacing: 0.06em;
   color: var(--ink-4);
