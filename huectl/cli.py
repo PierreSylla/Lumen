@@ -9,7 +9,7 @@ import argparse
 import requests
 
 from .config import APP_NAME, load_config, save_config
-from .bridge import Bridge, discover_bridge_ip
+from .bridge import cert_fingerprint, discover_bridge_ip, load_bridge, pinned_session
 
 
 def die(msg, code=1):
@@ -18,10 +18,10 @@ def die(msg, code=1):
 
 
 def _bridge():
-    cfg = load_config()
-    if not cfg.get("bridge_ip") or not cfg.get("app_key"):
+    bridge = load_bridge()
+    if bridge is None:
         die("not configured. Run:  hue discover  then  hue auth")
-    return Bridge(cfg["bridge_ip"], cfg["app_key"])
+    return bridge
 
 
 def _name(res):
@@ -101,10 +101,14 @@ def cmd_auth(a):
         die("no IP. Run  hue discover  or  hue auth --ip <IP>")
     print(f"Press the bridge button ({ip})...")
     payload = {"devicetype": APP_NAME, "generateclientkey": True}
+    try:
+        pin = cert_fingerprint(ip)  # trust on first use: pinned from here on
+    except OSError as e:
+        die(f"bridge unreachable ({e})")
+    session = pinned_session(pin)
     for _ in range(30):
         try:
-            res = requests.post(f"https://{ip}/api", json=payload,
-                                verify=False, timeout=5).json()
+            res = session.post(f"https://{ip}/api", json=payload, timeout=5).json()
         except Exception as e:  # noqa: BLE001
             die(f"bridge unreachable ({e})")
         if isinstance(res, list) and res:
@@ -112,7 +116,7 @@ def cmd_auth(a):
             if "success" in item:
                 s = item["success"]
                 save_config({"bridge_ip": ip, "app_key": s["username"],
-                             "client_key": s.get("clientkey")})
+                             "client_key": s.get("clientkey"), "bridge_cert_sha256": pin})
                 print("OK, paired.")
                 return
             if str(item.get("error", {}).get("type")) != "101":
@@ -249,7 +253,11 @@ def build_parser():
 
 def main():
     args = build_parser().parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except requests.exceptions.SSLError:
+        die("the bridge's certificate does not match the one saved at pairing - "
+            "if the bridge was reset or replaced, run  hue auth  again")
 
 
 if __name__ == "__main__":

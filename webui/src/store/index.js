@@ -137,7 +137,7 @@ export function initSSE() {
     } else if (payload.type === 'change') {
       scheduleReload()
     } else if (payload.type === 'status') {
-      if (!payload.ok) showError('unreachable')
+      if (!payload.ok) showError(payload.error ?? 'unreachable')
       else if (!store.bridgeOk) scheduleReload() // back after an outage: catch up
       store.bridgeOk = payload.ok
     }

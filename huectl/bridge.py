@@ -1,23 +1,59 @@
-"""Access to the Philips Hue bridge via the local CLIP v2 API."""
+"""Access to the Philips Hue bridge via the local CLIP v2 API.
+
+TLS: the bridge's certificate is signed by Signify's private "root-bridge"
+CA, which no system trust store carries. Instead of a CA chain, every
+connection must present the exact certificate whose SHA-256 was saved at
+pairing (config `bridge_cert_sha256`) - trust on first use, then pinned.
+"""
+
+import hashlib
+import ssl
 
 import requests
 import urllib3
+from requests.adapters import HTTPAdapter
 
-from .config import load_config
+from .config import load_config, save_config
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
-class Bridge:
-    """The bridge uses a self-signed certificate, hence verify=False."""
+def cert_fingerprint(ip, timeout=5):
+    """SHA-256 (hex) of the certificate the bridge presents right now."""
+    pem = ssl.get_server_certificate((ip, 443), timeout=timeout)
+    return hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
 
-    def __init__(self, ip, app_key):
+
+class _Pinned(HTTPAdapter):
+    def __init__(self, fingerprint):
+        self.fingerprint = fingerprint
+        super().__init__()
+
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs["assert_fingerprint"] = self.fingerprint
+        super().init_poolmanager(*args, **kwargs)
+
+
+def pinned_session(fingerprint):
+    """A requests.Session that only talks to the certificate `fingerprint`
+    (a mismatch raises requests.exceptions.SSLError). None = unpinned, the
+    pre-pinning behaviour, only used while a pin can't be read yet."""
+    s = requests.Session()
+    s.verify = False  # the CA check is replaced by the fingerprint check
+    if fingerprint:
+        s.mount("https://", _Pinned(fingerprint))
+    return s
+
+
+class Bridge:
+    def __init__(self, ip, app_key, cert_sha256=None):
         self.base = f"https://{ip}"
         self.headers = {"hue-application-key": app_key}
+        self.session = pinned_session(cert_sha256)
 
     def _req(self, method, path, payload=None):
-        r = requests.request(method, self.base + path, headers=self.headers,
-                             json=payload, verify=False, timeout=10)
+        r = self.session.request(method, self.base + path, headers=self.headers,
+                                 json=payload, timeout=10)
         # A 4xx carries the bridge's own explanation in `errors`; read it
         # before raise_for_status() swaps it for a bare "400 Client Error".
         try:
@@ -63,4 +99,13 @@ def load_bridge():
     cfg = load_config()
     if not cfg.get("bridge_ip") or not cfg.get("app_key"):
         return None
-    return Bridge(cfg["bridge_ip"], cfg["app_key"])
+    pin = cfg.get("bridge_cert_sha256")
+    if not pin:
+        # Paired before pinning existed: trust the certificate seen now, once.
+        # Bridge unreachable -> stay unpinned for this call and retry next time.
+        try:
+            pin = cert_fingerprint(cfg["bridge_ip"])
+            save_config({"bridge_cert_sha256": pin})
+        except OSError:
+            pin = None
+    return Bridge(cfg["bridge_ip"], cfg["app_key"], pin)

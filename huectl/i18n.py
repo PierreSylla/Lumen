@@ -119,6 +119,9 @@ STRINGS = {
         "save_scene_btn": "Save scene",
         "unreachable_label": "UNREACHABLE",
         "err_unreachable": "Bridge unreachable - check that it is powered and on your network.",
+        "err_cert_mismatch": "The bridge's certificate doesn't match the one saved at pairing. "
+                             "If you reset or replaced the bridge, re-pair it in Setup; otherwise "
+                             "something on your network is impersonating it.",
         "sleep_off_label": "Lights off during suspend", "sleep_off_none": "None",
         "effects_label": "Effects", "effect_none": "None", "effect_candle": "Candle",
         "effect_fire": "Fire", "effect_prism": "Prism", "effect_sparkle": "Sparkle",
@@ -252,6 +255,9 @@ STRINGS = {
         "save_scene_btn": "Enregistrer la scene",
         "unreachable_label": "INJOIGNABLE",
         "err_unreachable": "Pont injoignable - verifie qu'il est alimente et sur ton reseau.",
+        "err_cert_mismatch": "Le certificat du pont ne correspond pas a celui enregistre a l'appairage. "
+                             "Si tu as reinitialise ou remplace le pont, re-appaire-le dans Configuration ; "
+                             "sinon, quelque chose sur ton reseau se fait passer pour lui.",
         "sleep_off_label": "Eteindre pendant la veille", "sleep_off_none": "Aucune",
         "effects_label": "Effets", "effect_none": "Aucun", "effect_candle": "Bougie",
         "effect_fire": "Feu", "effect_prism": "Prisme", "effect_sparkle": "Scintillement",

@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 
 import requests
-import urllib3
 
 # WebKitGTK's DMABUF renderer crashes on load (Wayland protocol error) on
 # hybrid Intel+NVIDIA setups under Hyprland.
@@ -20,12 +19,11 @@ os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
 
 import webview  # noqa: E402
 
-from .bridge import discover_bridge_ip, load_bridge  # noqa: E402
+from .bridge import cert_fingerprint, discover_bridge_ip, load_bridge, pinned_session  # noqa: E402
 from .config import CONFIG_PATH, APP_NAME, load_config, save_config  # noqa: E402
 from .i18n import STRINGS  # noqa: E402
 from . import entertainment, sync  # noqa: E402
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
 if getattr(sys, "_MEIPASS", None):
@@ -41,6 +39,8 @@ DEV_SERVER_URL = os.environ.get("LUMEN_WEBUI_DEV_URL")
 def _err(e):
     """Network failures collapse to one code the UI translates; anything else
     (the bridge's own error description, an HTTP status) is shown as-is."""
+    if isinstance(e, requests.exceptions.SSLError):  # before ConnectionError, its parent
+        return {"error": "cert_mismatch"}
     if isinstance(e, (requests.ConnectionError, requests.Timeout)):
         return {"error": "unreachable"}
     return {"error": str(e)}
@@ -117,9 +117,16 @@ class Api:
 
     def _pair_worker(self, ip):
         payload = {"devicetype": APP_NAME, "generateclientkey": True}
+        try:
+            pin = cert_fingerprint(ip)  # trust on first use: pinned from here on
+        except OSError as e:
+            with self._pair_lock:
+                self._pair_state = {"status": "error", "message": str(e)}
+            return
+        session = pinned_session(pin)
         for i in range(30):
             try:
-                r = requests.post(f"https://{ip}/api", json=payload, verify=False, timeout=5)
+                r = session.post(f"https://{ip}/api", json=payload, timeout=5)
                 res = r.json()
             except Exception as e:
                 with self._pair_lock:
@@ -129,7 +136,8 @@ class Api:
                 item = res[0]
                 if "success" in item:
                     s = item["success"]
-                    cfg = {"bridge_ip": ip, "app_key": s["username"], "client_key": s.get("clientkey")}
+                    cfg = {"bridge_ip": ip, "app_key": s["username"], "client_key": s.get("clientkey"),
+                           "bridge_cert_sha256": pin}
                     save_config(cfg)
                     with self._pair_lock:
                         self._pair_state = {"status": "success"}
@@ -407,10 +415,10 @@ class WebSSE(threading.Thread):
         self._resp = None
         self._ok = None
 
-    def _status(self, ok):
+    def _status(self, ok, error=None):
         if ok != self._ok:  # only transitions, not every 1.5s retry
             self._ok = ok
-            self.on_status(ok)
+            self.on_status(ok, error)
 
     def run(self):
         while not self._stop:
@@ -424,9 +432,9 @@ class WebSSE(threading.Thread):
             # Only a failed connect means "bridge down": a quiet stream ending
             # on its read timeout is routine and just reconnects.
             try:
-                self._resp = requests.get(url, headers=headers, stream=True, verify=False, timeout=(5, 90))
-            except Exception:
-                self._status(False)
+                self._resp = bridge.session.get(url, headers=headers, stream=True, timeout=(5, 90))
+            except Exception as e:
+                self._status(False, _err(e)["error"])
             else:
                 self._status(True)
                 try:
@@ -670,8 +678,8 @@ def _start_sse(window, refresh_overview):
         _push(window, {"type": "change"})
         refresh_overview()
 
-    def on_status(ok):
-        _push(window, {"type": "status", "ok": ok})
+    def on_status(ok, error):
+        _push(window, {"type": "status", "ok": ok, "error": error})
         if ok:
             refresh_overview()
 

@@ -24,7 +24,7 @@ import argparse
 import colorsys
 
 from .config import load_config
-from .bridge import Bridge
+from .bridge import load_bridge
 from . import capture, entertainment, huestream
 from .dtls_stream import HueDTLS
 
@@ -187,7 +187,7 @@ def run_stream(source, config_id=None, fps=50, should_run=None):
         raise RuntimeError("no client_key in config - re-pair the bridge "
                            "(it is created at pairing and needed for streaming)")
 
-    bridge = Bridge(ip, app_key)
+    bridge = load_bridge()  # certificate-pinned, see bridge.py
     config = entertainment.pick_config(bridge, config_id)
     if config is None:
         raise RuntimeError("no entertainment area found - create one on "
@@ -219,14 +219,13 @@ def run_stream(source, config_id=None, fps=50, should_run=None):
 
 
 def _list_configs():
-    cfg = load_config()
-    if not cfg.get("bridge_ip") or not cfg.get("app_key"):
+    bridge = load_bridge()
+    if bridge is None:
         print("bridge not paired.", file=sys.stderr)
         return 1
-    bridge = Bridge(cfg["bridge_ip"], cfg["app_key"])
     configs = entertainment.list_configs(bridge)
     if not configs:
-        print("no entertainment area - create one in the Hue app.")
+        print("no entertainment area - create one on Lumen's Sync page (or in the Hue app).")
         return 0
     for c in configs:
         print(f"{c['id']}  {entertainment.config_name(c):<24} "

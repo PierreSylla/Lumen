@@ -27,6 +27,9 @@ const { t } = useI18n()
 
 const page = ref('rooms')
 
+// Error codes from huectl/webapp.py's _err(); anything else is the bridge's own text.
+const ERROR_KEYS = { unreachable: 'err_unreachable', cert_mismatch: 'err_cert_mismatch' }
+
 onMounted(() => {
   initSnapshot()
   initSSE()
@@ -220,7 +223,7 @@ async function onDeleteScene() {
     />
 
     <div v-if="store.toast" class="toast" role="alert" @click="store.toast = null">
-      {{ store.toast === 'unreachable' ? t('err_unreachable') : store.toast }}
+      {{ ERROR_KEYS[store.toast] ? t(ERROR_KEYS[store.toast]) : store.toast }}
     </div>
   </div>
 </template>
