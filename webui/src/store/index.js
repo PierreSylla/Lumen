@@ -59,6 +59,7 @@ export function apiReady() {
 }
 
 let showingSample = true
+let loadSeq = 0
 
 export async function loadSnapshot() {
   const a = api()
@@ -70,7 +71,11 @@ export async function loadSnapshot() {
     Object.assign(store, { roomGroups: [], zoneGroups: [], sceneSections: [] })
   }
 
+  const seq = ++loadSeq
   const result = await a.get_snapshot()
+  // A slow load (say, timing out on the bridge's old address) must not
+  // overwrite a newer one that already succeeded.
+  if (seq !== loadSeq) return
   if (result.error === 'not_configured') {
     store.bridgeOk = false
     store.configured = false
@@ -138,7 +143,7 @@ export function initSSE() {
       scheduleReload()
     } else if (payload.type === 'status') {
       if (!payload.ok) showError(payload.error ?? 'unreachable')
-      else if (!store.bridgeOk) scheduleReload() // back after an outage: catch up
+      else scheduleReload() // connected, back after an outage, or at a new address: catch up
       store.bridgeOk = payload.ok
     }
   }

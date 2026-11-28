@@ -19,7 +19,7 @@ os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
 
 import webview  # noqa: E402
 
-from .bridge import cert_fingerprint, discover_bridge_ip, load_bridge, pinned_session  # noqa: E402
+from .bridge import cert_fingerprint, discover_bridges, load_bridge, pinned_session, relocate_bridge  # noqa: E402
 from .config import CONFIG_PATH, APP_NAME, load_config, save_config  # noqa: E402
 from .i18n import STRINGS  # noqa: E402
 from . import entertainment, sync  # noqa: E402
@@ -99,7 +99,8 @@ class Api:
 
     def discover_bridge(self):
         try:
-            return {"ip": discover_bridge_ip()}
+            ips = discover_bridges()
+            return {"ip": ips[0] if ips else None}
         except Exception as e:
             return {"error": str(e)}
 
@@ -414,6 +415,7 @@ class WebSSE(threading.Thread):
         self._stop = False
         self._resp = None
         self._ok = None
+        self._last_scan = float("-inf")
 
     def _status(self, ok, error=None):
         if ok != self._ok:  # only transitions, not every 1.5s retry
@@ -432,9 +434,10 @@ class WebSSE(threading.Thread):
             # Only a failed connect means "bridge down": a quiet stream ending
             # on its read timeout is routine and just reconnects.
             try:
-                self._resp = bridge.session.get(url, headers=headers, stream=True, timeout=(5, 90))
+                self._resp = bridge.session.get(url, headers=headers, stream=True, timeout=(3, 90))
             except Exception as e:
                 self._status(False, _err(e)["error"])
+                self._follow_bridge()
             else:
                 self._status(True)
                 try:
@@ -445,6 +448,18 @@ class WebSSE(threading.Thread):
                 self._close()
             if not self._stop:
                 time.sleep(1.5)  # small backoff before reconnecting
+
+    def _follow_bridge(self):
+        """A bridge that stops answering may just have a new DHCP lease: look
+        for it on the LAN (at most every 30s while it stays down). Once the
+        config holds the new address, the next reconnect simply succeeds."""
+        now = time.monotonic()
+        if now - self._last_scan < 30:
+            return
+        self._last_scan = now
+        ip = relocate_bridge()
+        if ip:
+            print(f"lumen: bridge moved to {ip}", file=sys.stderr)
 
     def _read(self, resp):
         buffer = []

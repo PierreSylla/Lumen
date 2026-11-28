@@ -108,6 +108,16 @@ sudo pacman -S wf-recorder
 sudo pacman -S gstreamer gst-plugin-pipewire pipewire-utils xdg-desktop-portal
 ```
 
+Bridge detection, and following the bridge when the router gives it a new
+IP, use mDNS through `avahi-browse` (already running on most desktops):
+
+```bash
+sudo pacman -S avahi && sudo systemctl enable --now avahi-daemon
+```
+
+Without it, first detection falls back to the Philips cloud service, and an IP
+change has to be entered by hand (Setup > Change IP).
+
 ### Launcher / autostart
 
 Copy `packaging/lumen.desktop` into `~/.local/share/applications/`.

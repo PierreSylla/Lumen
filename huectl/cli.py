@@ -9,7 +9,7 @@ import argparse
 import requests
 
 from .config import APP_NAME, load_config, save_config
-from .bridge import cert_fingerprint, discover_bridge_ip, load_bridge, pinned_session
+from .bridge import cert_fingerprint, discover_bridges, load_bridge, pinned_session, relocate_bridge
 
 
 def die(msg, code=1):
@@ -85,11 +85,12 @@ def kelvin_to_mirek(k):
 # -- commands ----------------------------------------------------------------
 def cmd_discover(_a):
     try:
-        ip = discover_bridge_ip()
+        ips = discover_bridges()
     except Exception as e:  # noqa: BLE001
         die(f"discovery failed ({e}). Use  hue auth --ip <IP>")
-    if not ip:
+    if not ips:
         die("no bridge found. Use  hue auth --ip <IP>")
+    ip = ips[0]
     save_config({"bridge_ip": ip})
     print(f"bridge: {ip}  (saved)\nNow run:  hue auth")
 
@@ -255,9 +256,17 @@ def main():
     args = build_parser().parse_args()
     try:
         args.func(args)
-    except requests.exceptions.SSLError:
-        die("the bridge's certificate does not match the one saved at pairing - "
-            "if the bridge was reset or replaced, run  hue auth  again")
+    except requests.ConnectionError as e:
+        # Unreachable, or another device answering at its old address (SSLError
+        # is a ConnectionError): the bridge may just have a new DHCP lease.
+        ip = relocate_bridge()
+        if ip is None:
+            if isinstance(e, requests.exceptions.SSLError):
+                die("the bridge's certificate does not match the one saved at pairing - "
+                    "if the bridge was reset or replaced, run  hue auth  again")
+            die(f"bridge unreachable ({e})")
+        print(f"bridge moved to {ip} - config updated", file=sys.stderr)
+        args.func(args)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,9 @@ pairing (config `bridge_cert_sha256`) - trust on first use, then pinned.
 """
 
 import hashlib
+import shutil
 import ssl
+import subprocess
 
 import requests
 import urllib3
@@ -53,7 +55,7 @@ class Bridge:
 
     def _req(self, method, path, payload=None):
         r = self.session.request(method, self.base + path, headers=self.headers,
-                                 json=payload, timeout=10)
+                                 json=payload, timeout=(3, 10))  # (connect, read): a LAN connect is ms
         # A 4xx carries the bridge's own explanation in `errors`; read it
         # before raise_for_status() swaps it for a bare "400 Client Error".
         try:
@@ -87,12 +89,55 @@ class Bridge:
                 "zigbee_connectivity": self.get("zigbee_connectivity")}
 
 
-def discover_bridge_ip():
-    """Discovery via the Philips cloud service (requires internet access)."""
+def _mdns_bridges():
+    """IPv4 of the bridges advertising _hue._tcp on the LAN, via avahi-browse
+    (a system binary, like the rest of the project; ~1s). [] without avahi."""
+    if not shutil.which("avahi-browse"):
+        return []
+    try:
+        out = subprocess.run(["avahi-browse", "-rpt", "_hue._tcp"],
+                             capture_output=True, text=True, timeout=5).stdout
+    except subprocess.TimeoutExpired:
+        return []
+    ips = []
+    for line in out.splitlines():
+        # =;iface;IPv4;name;_hue._tcp;local;host;address;port;"bridgeid=..." ...
+        f = line.split(";")
+        if len(f) > 7 and f[0] == "=" and f[2] == "IPv4" and f[7] not in ips:
+            ips.append(f[7])
+    return ips
+
+
+def discover_bridges():
+    """Bridges on the network: mDNS first (local, no cloud), the Philips
+    discovery service as fallback (needs internet, heavily rate-limited)."""
+    ips = _mdns_bridges()
+    if ips:
+        return ips
     r = requests.get("https://discovery.meethue.com", timeout=8)
     r.raise_for_status()
-    found = r.json()
-    return found[0]["internalipaddress"] if found else None
+    return [b["internalipaddress"] for b in r.json()]
+
+
+def relocate_bridge():
+    """The paired bridge may have moved (DHCP lease change): if it now
+    answers at another address, save that address and return it, else None.
+    Only an exact match of the pinned certificate counts, so nothing else on
+    the network can take its place. mDNS only - this runs on every outage."""
+    cfg = load_config()
+    pin = cfg.get("bridge_cert_sha256")
+    if not pin:
+        return None
+    for ip in _mdns_bridges():
+        if ip == cfg.get("bridge_ip"):
+            continue
+        try:
+            if cert_fingerprint(ip, timeout=3) == pin:
+                save_config({"bridge_ip": ip})
+                return ip
+        except OSError:
+            pass
+    return None
 
 
 def load_bridge():
